@@ -2,7 +2,6 @@ using DotCelery.Core.Dashboard;
 using DotCelery.Core.Models;
 using DotCelery.Core.Signals;
 using DotCelery.Dashboard.Hubs;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace DotCelery.Dashboard.Services;

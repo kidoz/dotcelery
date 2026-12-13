@@ -1,19 +1,14 @@
 using System.Diagnostics;
-using System.Text.Json;
 using DotCelery.Core.Abstractions;
-using DotCelery.Core.Exceptions;
-using DotCelery.Core.Filters;
 using DotCelery.Core.Instrumentation;
 using DotCelery.Core.Models;
 using DotCelery.Core.MultiTenancy;
-using DotCelery.Core.Resilience;
 using DotCelery.Core.Signals;
 using DotCelery.Core.Storage.Stores;
 using DotCelery.Worker.Filters;
 using DotCelery.Worker.Registry;
 using DotCelery.Worker.Resilience;
 using DotCelery.Worker.Services;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 

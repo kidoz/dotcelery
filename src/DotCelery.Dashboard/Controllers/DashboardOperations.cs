@@ -1,4 +1,3 @@
-using DotCelery.Core.Abstractions;
 using DotCelery.Core.Dashboard;
 using DotCelery.Core.Models;
 using DotCelery.Core.MultiTenancy;

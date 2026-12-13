@@ -2,7 +2,6 @@ using DotCelery.Backend.InMemory.Extensions;
 using DotCelery.Broker.InMemory;
 using DotCelery.Core.Abstractions;
 using DotCelery.Core.Extensions;
-using DotCelery.Core.Filters;
 using DotCelery.Worker.Extensions;
 using DotCelery.Worker.Filters;
 using Microsoft.Extensions.DependencyInjection;

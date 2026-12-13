@@ -3,7 +3,6 @@ using DotCelery.Broker.InMemory;
 using DotCelery.Core.Abstractions;
 using DotCelery.Core.Canvas;
 using DotCelery.Core.Extensions;
-using DotCelery.Core.Models;
 using DotCelery.Core.Sagas;
 using DotCelery.Core.Serialization;
 using DotCelery.Core.Signals;

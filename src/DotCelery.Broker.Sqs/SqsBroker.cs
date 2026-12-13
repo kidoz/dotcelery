@@ -8,7 +8,6 @@ using Amazon.Runtime;
 using Amazon.SQS;
 using Amazon.SQS.Model;
 using DotCelery.Core.Abstractions;
-using DotCelery.Core.DeadLetter;
 using DotCelery.Core.Models;
 using DotCelery.Core.Security;
 using DotCelery.Core.Serialization;

@@ -1,5 +1,4 @@
 using System.Text.Json.Serialization;
-using DotCelery.Core.Models;
 
 namespace DotCelery.Beat;
 

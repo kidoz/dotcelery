@@ -11,7 +11,6 @@ using DotCelery.Core.Storage;
 using DotCelery.Core.Storage.Stores;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace DotCelery.Backend.Mongo.Extensions;

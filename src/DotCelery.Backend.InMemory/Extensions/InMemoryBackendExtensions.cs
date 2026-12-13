@@ -4,7 +4,6 @@ using DotCelery.Core.Batches;
 using DotCelery.Core.Dashboard;
 using DotCelery.Core.Execution;
 using DotCelery.Core.Extensions;
-using DotCelery.Core.MultiTenancy;
 using DotCelery.Core.Partitioning;
 using DotCelery.Core.Sagas;
 using DotCelery.Core.Storage;

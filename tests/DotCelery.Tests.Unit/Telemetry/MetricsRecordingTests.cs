@@ -5,7 +5,6 @@ using DotCelery.Broker.InMemory;
 using DotCelery.Client;
 using DotCelery.Core.Abstractions;
 using DotCelery.Core.Instrumentation;
-using DotCelery.Core.Models;
 using DotCelery.Core.Serialization;
 using DotCelery.Core.Storage.Stores;
 using DotCelery.Worker;

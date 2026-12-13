@@ -9,7 +9,6 @@ using DotCelery.Core.Extensions;
 using DotCelery.Core.Partitioning;
 using DotCelery.Core.Sagas;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 
 namespace DotCelery.Tests.Integration.Registration;
 

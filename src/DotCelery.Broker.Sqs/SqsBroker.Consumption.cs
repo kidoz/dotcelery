@@ -1,19 +1,13 @@
-using System.Collections.Concurrent;
-using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Channels;
-using Amazon.Runtime;
 using Amazon.SQS;
 using Amazon.SQS.Model;
 using DotCelery.Core.Abstractions;
 using DotCelery.Core.DeadLetter;
-using DotCelery.Core.Models;
 using DotCelery.Core.Security;
 using DotCelery.Core.Serialization;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace DotCelery.Broker.Sqs;
 

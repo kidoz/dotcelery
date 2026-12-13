@@ -1,7 +1,6 @@
 using DotCelery.Backend.InMemory.Extensions;
 using DotCelery.Broker.InMemory.Extensions;
 using DotCelery.Client.Extensions;
-using DotCelery.Core.Abstractions;
 using DotCelery.Core.Extensions;
 using DotCelery.Dashboard.Demo.HostedServices;
 using DotCelery.Dashboard.Demo.Tasks;

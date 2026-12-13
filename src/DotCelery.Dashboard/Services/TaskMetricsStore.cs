@@ -1,4 +1,3 @@
-using DotCelery.Core.Abstractions;
 using DotCelery.Core.Storage;
 using DotCelery.Core.Storage.Stores;
 using Microsoft.Extensions.Options;

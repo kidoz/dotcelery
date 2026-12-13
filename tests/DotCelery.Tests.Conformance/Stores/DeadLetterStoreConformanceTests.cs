@@ -1,7 +1,5 @@
 using System.Text.Json;
-using DotCelery.Core.Abstractions;
 using DotCelery.Core.DeadLetter;
-using DotCelery.Core.Models;
 using DotCelery.Core.Serialization;
 using DotCelery.Core.Storage.Stores;
 using Microsoft.Extensions.Options;

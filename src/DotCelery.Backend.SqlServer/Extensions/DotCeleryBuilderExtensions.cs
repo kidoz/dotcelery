@@ -1,7 +1,6 @@
 using DotCelery.Backend.SqlServer.Storage;
 using DotCelery.Core.Abstractions;
 using DotCelery.Core.Extensions;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace DotCelery.Backend.SqlServer.Extensions;
 

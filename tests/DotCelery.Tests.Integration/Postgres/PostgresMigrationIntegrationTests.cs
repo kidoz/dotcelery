@@ -16,8 +16,6 @@ using DotCelery.Storage.Sql.Storage;
 using DotCelery.Tests.Conformance.Stores;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using Npgsql;
 using Testcontainers.PostgreSql;
 

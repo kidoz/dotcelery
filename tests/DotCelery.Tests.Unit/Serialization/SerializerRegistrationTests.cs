@@ -2,7 +2,6 @@ using DotCelery.Core.Abstractions;
 using DotCelery.Core.Extensions;
 using DotCelery.Core.Serialization;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 
 namespace DotCelery.Tests.Unit.Serialization;
 

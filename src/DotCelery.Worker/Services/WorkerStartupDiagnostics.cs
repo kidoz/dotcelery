@@ -1,6 +1,5 @@
 using DotCelery.Core.Abstractions;
 using DotCelery.Core.Execution;
-using DotCelery.Core.Filters;
 using DotCelery.Core.MultiTenancy;
 using DotCelery.Core.Partitioning;
 using DotCelery.Core.Security;
