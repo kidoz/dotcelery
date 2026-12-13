@@ -42,7 +42,6 @@ Moving an existing application? Start with
 Existing material on [Canvas workflows](../README.md#canvas-workflows),
 [sagas](../README.md#saga-state-machine), [Beat scheduling](../README.md#beat-scheduler),
 and [telemetry](../README.md#observability) remains available in the project README.
-The [roadmap](../ROADMAP.md) records known gaps and planned work.
 
 For development conventions, see [Contributing](../CONTRIBUTING.md). To improve
 these pages, follow [Add a documentation page](how-to/write-documentation.md).

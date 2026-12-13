@@ -53,5 +53,5 @@ Source: [SendOptions](../../src/DotCelery.Client/SendOptions.cs),
 [Beat options](../../src/DotCelery.Beat/BeatOptions.cs), and
 [delivery explanation](../explanation/delivery-and-retries.md).
 
-Choose a [source-specific guide](../how-to/migrate-to-dotcelery.md), and check
-[known gaps](../../ROADMAP.md#known-gaps) before committing to a feature mapping.
+Choose a [source-specific guide](../how-to/migrate-to-dotcelery.md) before committing
+to a feature mapping.

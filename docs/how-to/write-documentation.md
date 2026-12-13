@@ -4,7 +4,7 @@
 
 Use this guide when documenting a feature or repairing an existing page. Keep
 documentation beside the current implementation and describe the checked-out
-behavior. The [roadmap](../../ROADMAP.md) is the source for known gaps and plans.
+behavior.
 
 ## Choose the reader's need
 

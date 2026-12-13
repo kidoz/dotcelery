@@ -58,8 +58,6 @@ AOT path. Assembly/package names and task names serve different purposes.
 
 For exact package boundaries, use [Packages](../reference/packages.md). For what
 can repeat after a failure, read [Delivery and retries](delivery-and-retries.md).
-The [roadmap](../../ROADMAP.md) distinguishes implemented features from gaps and
-plans.
 
 Source: [abstractions](../../src/DotCelery.Abstractions),
 [shared storage stores](../../src/DotCelery.Core/Storage/Stores), and
