@@ -3,19 +3,15 @@ using System.Runtime.Versioning;
 using System.Text;
 using System.Text.RegularExpressions;
 using DotCelery.Backend.InMemory.Extensions;
-using DotCelery.Backend.InMemory.Storage;
-using DotCelery.Broker.InMemory;
 using DotCelery.Broker.InMemory.Extensions;
 using DotCelery.Client;
 using DotCelery.Client.Extensions;
-using DotCelery.Core.Abstractions;
 using DotCelery.Core.Extensions;
 using DotCelery.Core.Serialization;
 using DotCelery.Dashboard;
 using DotCelery.Dashboard.Middleware;
 using DotCelery.Generated;
 using DotCelery.PackageSmoke;
-using DotCelery.Worker;
 using DotCelery.Worker.Extensions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -80,18 +76,16 @@ static void VerifyRuntimeAssets()
         .GetExecutingAssembly()
         .GetCustomAttribute<TargetFrameworkAttribute>()!
         .FrameworkName;
-    Assembly[] assets =
-    [
-        typeof(IMessageBroker).Assembly,
-        typeof(DotCeleryBuilder).Assembly,
-        typeof(ICeleryClient).Assembly,
-        typeof(CeleryWorkerService).Assembly,
-        typeof(InMemoryBroker).Assembly,
-        typeof(InMemoryStorageProvider).Assembly,
-        typeof(DashboardMiddleware).Assembly,
-    ];
-    foreach (var asset in assets)
+    // A successful restore can silently select a compatible older target.
+    // Check the assembly actually selected for every runtime package.
+    var inventory = Path.Combine(AppContext.BaseDirectory, "packages.txt");
+    foreach (var line in File.ReadLines(inventory))
     {
+        var name = line.Trim();
+        if (name.Length == 0 || name.StartsWith('#') || name == "DotCelery.Analyzers")
+            continue;
+
+        var asset = Assembly.Load(new AssemblyName(name));
         var target = asset.GetCustomAttribute<TargetFrameworkAttribute>()?.FrameworkName;
         if (target != expected)
             throw new InvalidOperationException(

@@ -9,13 +9,26 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Update="Microsoft.SourceLink.GitHub" Version="10.0.402" />
-    <PackageReference Include="DotCelery.Core" Version="$(DotCeleryVersion)" />
-    <PackageReference Include="DotCelery.Client" Version="$(DotCeleryVersion)" />
-    <PackageReference Include="DotCelery.Worker" Version="$(DotCeleryVersion)" />
-    <PackageReference Include="DotCelery.Broker.InMemory" Version="$(DotCeleryVersion)" />
+    <PackageReference Update="Microsoft.SourceLink.GitHub" Version="11.0.101" />
+    <None Include="../packages.txt" Link="packages.txt" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="DotCelery.Abstractions" Version="$(DotCeleryVersion)" />
     <PackageReference Include="DotCelery.Backend.InMemory" Version="$(DotCeleryVersion)" />
+    <PackageReference Include="DotCelery.Backend.Mongo" Version="$(DotCeleryVersion)" />
+    <PackageReference Include="DotCelery.Backend.Postgres" Version="$(DotCeleryVersion)" />
+    <PackageReference Include="DotCelery.Backend.Redis" Version="$(DotCeleryVersion)" />
+    <PackageReference Include="DotCelery.Backend.SqlServer" Version="$(DotCeleryVersion)" />
+    <PackageReference Include="DotCelery.Beat" Version="$(DotCeleryVersion)" />
+    <PackageReference Include="DotCelery.Broker.InMemory" Version="$(DotCeleryVersion)" />
+    <PackageReference Include="DotCelery.Broker.RabbitMQ" Version="$(DotCeleryVersion)" />
+    <PackageReference Include="DotCelery.Broker.Redis" Version="$(DotCeleryVersion)" />
+    <PackageReference Include="DotCelery.Broker.Sqs" Version="$(DotCeleryVersion)" />
+    <PackageReference Include="DotCelery.Client" Version="$(DotCeleryVersion)" />
+    <PackageReference Include="DotCelery.Core" Version="$(DotCeleryVersion)" />
+    <PackageReference Include="DotCelery.Cron" Version="$(DotCeleryVersion)" />
     <PackageReference Include="DotCelery.Dashboard" Version="$(DotCeleryVersion)" />
+    <PackageReference Include="DotCelery.Storage.Sql" Version="$(DotCeleryVersion)" />
+    <PackageReference Include="DotCelery.Telemetry" Version="$(DotCeleryVersion)" />
+    <PackageReference Include="DotCelery.Worker" Version="$(DotCeleryVersion)" />
     <PackageReference
       Include="DotCelery.Analyzers"
       Version="$(DotCeleryVersion)"

@@ -4,7 +4,7 @@
 
 Use the .NET 11 SDK to build both targets. Install the .NET 10 and ASP.NET Core
 10 runtimes to run the corresponding tests. Source builds that include the
-dashboard need Node.js 24.3 or later, and the container integration suite
+dashboard need Node.js 26 or later, and the container integration suite
 requires Docker.
 
 ## Build the current configuration
@@ -67,6 +67,11 @@ For package changes, after the Release build:
 dotnet pack DotCelery.slnx --configuration Release --no-build --output artifacts/packages
 ./eng/verify-packages.sh artifacts/packages
 ```
+
+The consumer test checks that each runtime package loads its matching
+assembly on both .NET 10 and .NET 11. It fails if a .NET 11 application
+falls back to a .NET 10 assembly. It also runs a generated task and serves
+the embedded dashboard assets.
 
 For changes to AOT-compatible libraries, `just aot-smoke` publishes and runs the
 native sample for both targets. It requires the platform's native build tools. See the
