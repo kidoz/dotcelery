@@ -48,9 +48,14 @@
   <Target
     Name="IncludeDashboardFrontend"
     BeforeTargets="PrepareForBuild"
-    DependsOnTargets="BuildDashboardFrontend"
     Condition="'$(DesignTimeBuild)' != 'true'"
   >
+    <!-- Share one npm restore and Vite build across the parallel .NET builds. -->
+    <MSBuild
+      Projects="$(MSBuildProjectFullPath)"
+      Targets="BuildDashboardFrontend"
+      RemoveProperties="TargetFramework;Configuration;Platform;RuntimeIdentifier;SelfContained"
+    />
     <ItemGroup>
       <!-- Slash-delimited logical names preserve dots and casing in Vite asset hashes. -->
       <DashboardAsset Include="$(DashboardFrontendOutput)/**/*" />
