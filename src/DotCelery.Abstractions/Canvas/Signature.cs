@@ -55,7 +55,8 @@ public class Signature : CanvasPrimitive
     public IReadOnlyDictionary<string, string>? Headers { get; init; }
 
     /// <summary>
-    /// Gets or sets whether to store the result.
+    /// Gets whether to retain successful output. Canvas requires output for intermediate
+    /// chain steps and success links. Task state is always recorded.
     /// </summary>
     public bool StoreResult { get; init; } = true;
 

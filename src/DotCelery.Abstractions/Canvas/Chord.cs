@@ -2,7 +2,7 @@ namespace DotCelery.Core.Canvas;
 
 /// <summary>
 /// Represents a chord - a group of tasks followed by a callback.
-/// The callback receives the results of all tasks in the group.
+/// The callback receives its own input and the batch identifier for looking up member outcomes.
 /// </summary>
 public sealed class Chord : CanvasPrimitive
 {
@@ -10,7 +10,7 @@ public sealed class Chord : CanvasPrimitive
     /// Initializes a new instance of the <see cref="Chord"/> class.
     /// </summary>
     /// <param name="header">The group of tasks to execute in parallel.</param>
-    /// <param name="callback">The callback to execute with all results.</param>
+    /// <param name="callback">The callback to execute with its configured input after all members settle.</param>
     public Chord(Group header, Signature callback)
     {
         ArgumentNullException.ThrowIfNull(header);

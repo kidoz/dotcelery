@@ -56,6 +56,8 @@ public sealed class CeleryWorkerServiceTests : IAsyncDisposable
         services.AddTransient<EchoTask>();
         services.AddTransient<BlockingTask>();
         services.AddTransient<RetryingTask>();
+        services.AddTransient<BrokenTask>();
+        services.AddTransient<BackoffTask>();
         services.AddTransient<RejectingTask>();
         _serviceProvider = services.BuildServiceProvider();
     }
@@ -141,7 +143,6 @@ public sealed class CeleryWorkerServiceTests : IAsyncDisposable
         _broker.Enqueue(message);
         await worker.StartAsync(CancellationToken.None);
         await WaitForAsync(() => _broker.HasEvent("requeue:checkpoint"));
-        await worker.StopAsync(CancellationToken.None);
 
         Assert.False(_broker.HasEvent("ack:checkpoint"));
         Assert.True(await _inbox.IsProcessedAsync(message.Id));
@@ -150,6 +151,18 @@ public sealed class CeleryWorkerServiceTests : IAsyncDisposable
         Assert.Equal(TaskState.Success, stored.State);
         Assert.False(stored.FollowUpsPublished);
         Assert.Equal("next", Assert.Single(_broker.Published).Id);
+
+        // A crash between publishing and checkpointing can repeat the publication.
+        // The continuation ID must remain stable for downstream deduplication.
+        _backend.FailFollowUpCheckpoints = false;
+        _broker.Enqueue(message);
+        await WaitForAsync(() => _broker.HasEvent("ack:checkpoint"));
+        await worker.StopAsync(CancellationToken.None);
+        Assert.Equal(["next", "next"], _broker.Published.Select(m => m.Id));
+        Assert.True((await _inbox.GetOutcomeAsync(message.Id))!.FollowUpsPublished);
+        await _signals
+            .Received(1)
+            .DispatchAsync(Arg.Any<TaskPreRunSignal>(), Arg.Any<CancellationToken>());
     }
 
     [Theory]
@@ -701,6 +714,360 @@ public sealed class CeleryWorkerServiceTests : IAsyncDisposable
         await _serviceProvider.DisposeAsync();
     }
 
+    [Fact]
+    public async Task PrefetchedMessage_ExpiresBeforeExecution()
+    {
+        var time = CreateFakeTime();
+        var worker = CreateWorker(timeProvider: time);
+        await _backend.UpdateStateAsync("queued", TaskState.Pending);
+        _broker.Enqueue(CreateMessage("hold", BlockingTask.TaskName));
+        await worker.StartAsync(CancellationToken.None);
+        await _gate.Started.Task.WaitAsync(WaitTimeout);
+        _broker.Enqueue(
+            CreateMessage("queued", EchoTask.TaskName) with
+            {
+                Expires = time.GetUtcNow().AddSeconds(30),
+            }
+        );
+        _broker.Enqueue(CreateMessage("barrier", EchoTask.TaskName));
+        await WaitForAsync(() => _broker.HasEvent("deliver:barrier"));
+        time.Advance(TimeSpan.FromMinutes(1));
+        _gate.Release.TrySetResult();
+        await WaitForAsync(() => _broker.HasEvent("ack:queued"));
+        await worker.StopAsync(CancellationToken.None);
+        Assert.Equal(TaskState.Rejected, (await _backend.GetResultAsync("queued"))?.State);
+        Assert.Equal(DeadLetterReason.Expired, Assert.Single(await ReadDeadLettersAsync()).Reason);
+        await _signals
+            .DidNotReceive()
+            .DispatchAsync(
+                Arg.Is<TaskPreRunSignal>(s => s.TaskId == "queued"),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task DisabledDelayQueue_RepublishesWithEta()
+    {
+        await using var store = new DelayedMessageStore(new InMemoryStorageProvider());
+        var worker = CreateWorker(delayStore: store);
+        _broker.Enqueue(CreateMessage("backoff", BackoffTask.TaskName));
+        await worker.StartAsync(CancellationToken.None);
+        await WaitForAsync(() => _broker.HasEvent("ack:backoff"));
+        await worker.StopAsync(CancellationToken.None);
+        Assert.Equal(TaskState.Retry, (await _backend.GetResultAsync("backoff"))?.State);
+        Assert.Equal(0L, await store.GetPendingCountAsync());
+        Assert.NotNull(Assert.Single(_broker.Published).Eta);
+    }
+
+    [Fact]
+    public async Task UnknownTask_ResolvesPendingResult()
+    {
+        var worker = CreateWorker();
+        await _backend.UpdateStateAsync("unknown", TaskState.Pending);
+        _broker.Enqueue(CreateMessage("unknown", "unregistered"));
+        await worker.StartAsync(CancellationToken.None);
+        await WaitForAsync(() => _broker.HasEvent("reject:unknown"));
+        await worker.StopAsync(CancellationToken.None);
+        Assert.Equal(TaskState.Rejected, await _backend.GetStateAsync("unknown"));
+    }
+
+    [Fact]
+    public async Task QueuedFailureSignal_AcknowledgesFailedTask()
+    {
+        await using var queue = new SignalStore(new InMemoryStorageProvider());
+        var queued = new QueuedTaskSignalDispatcher(
+            queue,
+            NullLogger<QueuedTaskSignalDispatcher>.Instance
+        );
+        var worker = CreateWorker(
+            o => o.ExceptionMessageRedactor = _ => "sanitized",
+            dispatcher: queued
+        );
+        _broker.Enqueue(CreateMessage("failed-body", BrokenTask.TaskName));
+        await worker.StartAsync(CancellationToken.None);
+        await WaitForAsync(() =>
+            _broker.HasEvent("requeue:failed-body") || _broker.HasEvent("ack:failed-body")
+        );
+        await worker.StopAsync(CancellationToken.None);
+        Assert.Equal(TaskState.Failure, await _backend.GetStateAsync("failed-body"));
+        Assert.True(_broker.HasEvent("ack:failed-body"));
+        var messages = await queue.DequeueAsync().ToListAsync();
+        var failure = Assert.Single(messages, m => m.SignalType == "task-failure");
+        Assert.DoesNotContain("test failure", failure.Payload);
+        Assert.Contains("sanitized", failure.Payload);
+    }
+
+    private sealed class BrokenTask : ITask<TestInput>
+    {
+        public static string TaskName => "test.broken";
+
+        public Task ExecuteAsync(
+            TestInput input,
+            ITaskContext context,
+            CancellationToken cancellationToken = default
+        ) => throw new InvalidOperationException("test failure");
+    }
+
+    [Fact]
+    public async Task QueuedFailureSignal_RoundTripsThrownException()
+    {
+        await using var queue = new SignalStore(new InMemoryStorageProvider());
+        var dispatcher = new QueuedTaskSignalDispatcher(
+            queue,
+            NullLogger<QueuedTaskSignalDispatcher>.Instance
+        );
+        try
+        {
+            throw new InvalidOperationException("test failure");
+        }
+        catch (InvalidOperationException thrown)
+        {
+            await dispatcher.DispatchAsync(
+                new TaskFailureSignal
+                {
+                    TaskId = "test",
+                    TaskName = "test",
+                    Duration = TimeSpan.Zero,
+                    Timestamp = DateTimeOffset.UtcNow,
+                    Exception = thrown,
+                }
+            );
+        }
+        var stored = Assert.Single(await queue.DequeueAsync().ToListAsync());
+        var recovered = Assert.IsType<TaskFailureSignal>(
+            stored.Deserialize(
+                new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+            )
+        );
+        Assert.Equal("test failure", recovered.Exception.Message);
+        Assert.Null(recovered.Exception.StackTrace);
+        Assert.DoesNotContain("targetSite", stored.Payload);
+    }
+
+    [Fact]
+    public async Task CancelledCallbackPublish_ReturnsDeliveryAndKeepsWorkerRunning()
+    {
+        var worker = CreateWorker();
+        _broker.CancelPublish = true;
+        _broker.Enqueue(
+            CreateMessage("linked", EchoTask.TaskName) with
+            {
+                Link = new Signature { TaskName = EchoTask.TaskName },
+            }
+        );
+        _broker.Enqueue(CreateMessage("later", EchoTask.TaskName));
+        await worker.StartAsync(CancellationToken.None);
+        await WaitForAsync(() => _broker.HasEvent("cancelled-publish"));
+        await WaitForAsync(() => _broker.HasEvent("ack:later"));
+        await worker.StopAsync(CancellationToken.None);
+        Assert.True(_broker.HasEvent("requeue:linked"));
+    }
+
+    [Fact]
+    public async Task UnknownTask_PreservesExistingTerminalState()
+    {
+        await _backend.UpdateStateAsync("completed", TaskState.Success);
+        var worker = CreateWorker();
+        _broker.Enqueue(CreateMessage("completed", "unregistered"));
+        await worker.StartAsync(CancellationToken.None);
+        await WaitForAsync(() => _broker.HasEvent("reject:completed"));
+        await worker.StopAsync(CancellationToken.None);
+        Assert.Equal(TaskState.Success, await _backend.GetStateAsync("completed"));
+        await _signals
+            .DidNotReceive()
+            .DispatchAsync(Arg.Any<TaskRejectedSignal>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task EnabledDelayQueue_StoresOrdinaryBackoffEvenWhenRateLimitRoutingIsOff()
+    {
+        await using var store = new DelayedMessageStore(new InMemoryStorageProvider());
+        var worker = CreateWorker(
+            o =>
+            {
+                o.UseDelayQueue = true;
+                o.RequeueRateLimitedToDelayQueue = false;
+            },
+            delayStore: store
+        );
+        _broker.Enqueue(CreateMessage("backoff", BackoffTask.TaskName));
+        await worker.StartAsync(CancellationToken.None);
+        await WaitForAsync(() => _broker.HasEvent("ack:backoff"));
+        await worker.StopAsync(CancellationToken.None);
+        Assert.Equal(1L, await store.GetPendingCountAsync());
+        Assert.Empty(_broker.Published);
+    }
+
+    [Theory]
+    [InlineData("test.retrying", "recover")]
+    [InlineData("test.broken", "recover:link-error")]
+    [InlineData("test.echo", "recover:link")]
+    public async Task Redelivery_AfterPublishFailure_ResumesWithoutRunningBodyAgain(
+        string task,
+        string expectedId
+    )
+    {
+        var worker = CreateWorker();
+        var message = CreateMessage("recover", task) with
+        {
+            Link = new Signature { TaskName = EchoTask.TaskName },
+            LinkError = new Signature { TaskName = EchoTask.TaskName },
+        };
+        _broker.FailPublish = true;
+        _broker.Enqueue(message);
+        await worker.StartAsync(CancellationToken.None);
+        await WaitForAsync(() => _broker.HasEvent("requeue:recover"));
+        var original = await _backend.GetResultAsync(message.Id);
+        Assert.NotNull(original?.PendingDelivery);
+        _broker.FailPublish = false;
+        _broker.Enqueue(message);
+        await WaitForAsync(() => _broker.HasEvent("ack:recover"));
+        await worker.StopAsync(CancellationToken.None);
+        Assert.Equal(expectedId, Assert.Single(_broker.Published).Id);
+        await _signals
+            .Received(1)
+            .DispatchAsync(Arg.Any<TaskPreRunSignal>(), Arg.Any<CancellationToken>());
+        var recovered = await _backend.GetResultAsync(message.Id);
+        Assert.Equal(original.CompletedAt, recovered!.CompletedAt);
+        if (original.State == TaskState.Retry)
+        {
+            await _signals
+                .Received(1)
+                .DispatchAsync(Arg.Any<TaskRetrySignal>(), Arg.Any<CancellationToken>());
+        }
+        else
+        {
+            Assert.Null(recovered.PendingDelivery);
+            Assert.True(recovered.FollowUpsPublished);
+        }
+    }
+
+    [Fact]
+    public async Task Redelivery_AfterRetryNotificationOutage_NotifiesBeforeRepublishing()
+    {
+        var worker = CreateWorker();
+        var message = CreateMessage("notify", RetryingTask.TaskName);
+        var calls = 0;
+#pragma warning disable CA2012 // NSubstitute consumes the configured ValueTask.
+        _signals
+            .DispatchAsync(Arg.Any<TaskRetrySignal>(), Arg.Any<CancellationToken>())
+            .Returns(_ =>
+                ++calls == 1
+                    ? ValueTask.FromException(new IOException("queue offline"))
+                    : ValueTask.CompletedTask
+            );
+#pragma warning restore CA2012
+        _broker.Enqueue(message);
+        await worker.StartAsync(CancellationToken.None);
+        await WaitForAsync(() => _broker.HasEvent("requeue:notify"));
+        Assert.Empty(_broker.Published);
+        Assert.False((await _backend.GetResultAsync(message.Id))!.SignalsPublished);
+        _broker.Enqueue(message);
+        await WaitForAsync(() => _broker.HasEvent("ack:notify"));
+        await worker.StopAsync(CancellationToken.None);
+        Assert.Equal(2, calls);
+        Assert.Equal(1, Assert.Single(_broker.Published).Retries);
+        Assert.True((await _backend.GetResultAsync(message.Id))!.SignalsPublished);
+        await _signals
+            .Received(1)
+            .DispatchAsync(Arg.Any<TaskPreRunSignal>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Redelivery_AfterFailureNotificationOutage_RetriesOnlyNotification()
+    {
+        var worker = CreateWorker();
+        var message = CreateMessage("failed", BrokenTask.TaskName);
+        var calls = 0;
+#pragma warning disable CA2012 // NSubstitute consumes the configured ValueTask.
+        _signals
+            .DispatchAsync(Arg.Any<TaskFailureSignal>(), Arg.Any<CancellationToken>())
+            .Returns(_ =>
+                ++calls == 1
+                    ? ValueTask.FromException(new IOException("queue offline"))
+                    : ValueTask.CompletedTask
+            );
+#pragma warning restore CA2012
+        _broker.Enqueue(message);
+        await worker.StartAsync(CancellationToken.None);
+        await WaitForAsync(() => _broker.HasEvent("requeue:failed"));
+        Assert.False((await _backend.GetResultAsync(message.Id))!.SignalsPublished);
+        _broker.Enqueue(message);
+        await WaitForAsync(() => _broker.HasEvent("ack:failed"));
+        await worker.StopAsync(CancellationToken.None);
+        Assert.Equal(2, calls);
+        Assert.True((await _backend.GetResultAsync(message.Id))!.SignalsPublished);
+        await _signals
+            .Received(1)
+            .DispatchAsync(Arg.Any<TaskPreRunSignal>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Redelivery_AfterLinkFailure_DoesNotRepublishCheckpointedChain()
+    {
+        var worker = CreateWorker(inboxDeduplication: true);
+        var step = new Signature { TaskName = EchoTask.TaskName };
+        var message = CreateMessage("both", EchoTask.TaskName) with
+        {
+            Chain = [new ChainStep { TaskId = "chain-step", Signature = step }],
+            Link = step,
+        };
+        _broker.FailPublishFor = "both:link";
+        _broker.Enqueue(message);
+        await worker.StartAsync(CancellationToken.None);
+        await WaitForAsync(() => _broker.HasEvent("requeue:both"));
+        var pending = await _inbox.GetOutcomeAsync(message.Id);
+        Assert.True(pending!.ChainPublished);
+        Assert.False(pending.FollowUpsPublished);
+        _broker.FailPublishFor = null;
+        _broker.Enqueue(message);
+        await WaitForAsync(() => _broker.HasEvent("ack:both"));
+        await worker.StopAsync(CancellationToken.None);
+        Assert.Equal(["chain-step", "both:link"], _broker.Published.Select(m => m.Id));
+        Assert.True((await _inbox.GetOutcomeAsync(message.Id))!.FollowUpsPublished);
+    }
+
+    [Fact]
+    public async Task SuppressedOutput_IsOmittedFromInboxAndSignals()
+    {
+        var worker = CreateWorker(inboxDeduplication: true);
+        _broker.Enqueue(CreateMessage("private", EchoTask.TaskName) with { StoreResult = false });
+        await worker.StartAsync(CancellationToken.None);
+        await WaitForAsync(() => _broker.HasEvent("ack:private"));
+        await worker.StopAsync(CancellationToken.None);
+        var outcome = await _inbox.GetOutcomeAsync("private");
+        Assert.NotNull(outcome);
+        Assert.Null(outcome.Result);
+        Assert.True(outcome.SignalsPublished);
+        await _signals
+            .Received(1)
+            .DispatchAsync(
+                Arg.Is<TaskSuccessSignal>(s => s.Result == null),
+                Arg.Any<CancellationToken>()
+            );
+        await _signals
+            .Received(1)
+            .DispatchAsync(
+                Arg.Is<TaskPostRunSignal>(s => s.Result == null),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    private sealed class BackoffTask : ITask<TestInput>
+    {
+        public static string TaskName => "test.backoff";
+
+        public Task ExecuteAsync(
+            TestInput input,
+            ITaskContext context,
+            CancellationToken cancellationToken = default
+        ) =>
+            throw new RetryException(
+                countdown: TimeSpan.FromSeconds(15),
+                new InvalidOperationException("Transient")
+            );
+    }
+
     private CeleryWorkerService CreateWorker(
         Action<WorkerOptions>? configure = null,
         IMessageSecurityValidator? securityValidator = null,
@@ -709,7 +1076,9 @@ public sealed class CeleryWorkerServiceTests : IAsyncDisposable
         TimeProvider? timeProvider = null,
         IDeadLetterHandler? deadLetterHandler = null,
         bool inboxDeduplication = false,
-        IMessageSerializer? serializer = null
+        IMessageSerializer? serializer = null,
+        IDelayedMessageStore? delayStore = null,
+        ITaskSignalDispatcher? dispatcher = null
     )
     {
         var options = new WorkerOptions
@@ -728,6 +1097,8 @@ public sealed class CeleryWorkerServiceTests : IAsyncDisposable
         registry.Register(typeof(EchoTask), EchoTask.TaskName);
         registry.Register(typeof(BlockingTask), BlockingTask.TaskName);
         registry.Register(typeof(RetryingTask), RetryingTask.TaskName);
+        registry.Register(typeof(BrokenTask), BrokenTask.TaskName);
+        registry.Register(typeof(BackoffTask), BackoffTask.TaskName);
         registry.Register(typeof(RejectingTask), RejectingTask.TaskName);
 
         var filterOptions = new TaskFilterOptions();
@@ -748,7 +1119,8 @@ public sealed class CeleryWorkerServiceTests : IAsyncDisposable
             workerOptions,
             NullLogger<TaskExecutor>.Instance,
             inboxStore: inboxDeduplication ? _inbox : null,
-            signalDispatcher: _signals
+            timeProvider: timeProvider,
+            signalDispatcher: dispatcher ?? _signals
         );
 
         _worker = new CeleryWorkerService(
@@ -756,6 +1128,7 @@ public sealed class CeleryWorkerServiceTests : IAsyncDisposable
             executor,
             workerOptions,
             NullLogger<CeleryWorkerService>.Instance,
+            delayedMessageStore: delayStore,
             shutdownHandler: new GracefulShutdownHandler(
                 NullLogger<GracefulShutdownHandler>.Instance
             ),
@@ -800,6 +1173,8 @@ public sealed class CeleryWorkerServiceTests : IAsyncDisposable
 
         public ConcurrentQueue<TaskMessage> Published { get; } = new();
         public bool FailPublish { get; set; }
+        public string? FailPublishFor { get; set; }
+        public bool CancelPublish { get; set; }
 
         public string? FailAckFor { get; set; }
 
@@ -833,7 +1208,12 @@ public sealed class CeleryWorkerServiceTests : IAsyncDisposable
             CancellationToken cancellationToken = default
         )
         {
-            if (FailPublish)
+            if (CancelPublish)
+            {
+                _events.Enqueue("cancelled-publish");
+                return ValueTask.FromException(new TaskCanceledException("Broker timeout"));
+            }
+            if (FailPublish || FailPublishFor == message.Id)
             {
                 return ValueTask.FromException(new InvalidOperationException("Broker unavailable"));
             }

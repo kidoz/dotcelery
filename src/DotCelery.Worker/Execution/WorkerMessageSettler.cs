@@ -123,6 +123,9 @@ internal sealed class WorkerMessageSettler(
         Func<IMessageBroker, BrokerMessage, ValueTask> settle
     )
     {
+        // The claim can expire during a publication or requeue delay.
+        if (message.ClaimLost.IsCancellationRequested)
+            return;
         try
         {
             await settle(broker, message).ConfigureAwait(false);

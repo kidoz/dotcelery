@@ -117,7 +117,7 @@ public sealed class WorkerOptions
 
     /// <summary>
     /// Gets or sets whether to requeue rate-limited tasks to the delay queue.
-    /// When false, rate-limited tasks are immediately requeued to the broker.
+    /// Requires UseDelayQueue. Otherwise the worker republishes with an ETA.
     /// </summary>
     public bool RequeueRateLimitedToDelayQueue { get; set; } = true;
 

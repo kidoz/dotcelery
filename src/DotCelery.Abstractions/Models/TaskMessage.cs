@@ -23,6 +23,9 @@ namespace DotCelery.Core.Models;
 /// </remarks>
 public sealed record TaskMessage
 {
+    /// <summary>Gets whether to retain successful output bytes. State and delivery checkpoints are always recorded.</summary>
+    public bool StoreResult { get; init; } = true;
+
     /// <summary>
     /// Current schema version for newly created messages.
     /// </summary>

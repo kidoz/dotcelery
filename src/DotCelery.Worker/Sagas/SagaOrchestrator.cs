@@ -514,7 +514,10 @@ public sealed class SagaOrchestrator : ISagaOrchestrator
             priority: signature.Priority,
             correlationId: correlationId,
             headers: signature.Headers
-        );
+        ) with
+        {
+            StoreResult = signature.StoreResult,
+        };
 
         await _backend
             .UpdateStateAsync(taskId, TaskState.Pending, cancellationToken: cancellationToken)

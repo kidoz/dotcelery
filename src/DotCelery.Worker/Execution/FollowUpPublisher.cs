@@ -48,6 +48,7 @@ internal sealed class FollowUpPublisher(
             result.Result ?? step.Signature.Args ?? [],
             result.ContentType ?? message.Message.ContentType,
             chain: steps.Count > 1 ? [.. steps.Skip(1)] : null,
+            batchId: message.Message.BatchId,
             cancellationToken
         );
     }
@@ -75,6 +76,7 @@ internal sealed class FollowUpPublisher(
             result.Result ?? link.Args ?? [],
             result.ContentType ?? message.Message.ContentType,
             chain: null,
+            batchId: null,
             cancellationToken
         );
     }
@@ -110,6 +112,7 @@ internal sealed class FollowUpPublisher(
             JsonSerializer.SerializeToUtf8Bytes(error, DotCeleryJsonContext.Default.TaskErrorInfo),
             "application/json",
             chain: null,
+            batchId: null,
             cancellationToken
         );
     }
@@ -121,6 +124,7 @@ internal sealed class FollowUpPublisher(
         byte[] args,
         string contentType,
         IReadOnlyList<ChainStep>? chain,
+        string? batchId,
         CancellationToken cancellationToken
     )
     {
@@ -137,7 +141,10 @@ internal sealed class FollowUpPublisher(
                         timeProvider.GetUtcNow(),
                         followUp.Queue,
                         chain
-                    ),
+                    ) with
+                    {
+                        BatchId = batchId,
+                    },
                     cancellationToken
                 )
                 .ConfigureAwait(false);
@@ -151,7 +158,11 @@ internal sealed class FollowUpPublisher(
 
             return true;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
         {
             logger.LogError(
                 ex,

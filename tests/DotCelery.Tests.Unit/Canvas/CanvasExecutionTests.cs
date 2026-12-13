@@ -377,6 +377,61 @@ public sealed class CanvasExecutionTests : IAsyncDisposable
         Assert.Equal(4, Assert.Single(CollectTask.Received));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Chord_StopsAtFailedStepAndSettlesMemberOnce(bool failFirst)
+    {
+        CollectTask.Received.Clear();
+        var client = CreateClient();
+        var failure = new Signature<FailingTask, NumberInput>
+        {
+            Input = new NumberInput { Value = 1 },
+        };
+        var first = new Signature<IncrementTask, NumberInput, NumberInput>
+        {
+            Input = new NumberInput { Value = 1 },
+        };
+        var last = new Signature<DoubleTask, NumberInput, NumberInput>();
+        var chord = new Group(
+            failFirst ? new Chain(failure, last) : new Chain(first, failure, last),
+            new Signature<IncrementTask, NumberInput, NumberInput>
+            {
+                Input = new NumberInput { Value = 5 },
+            }
+        ).WithCallback(
+            new Signature<CollectTask, NumberInput> { Input = new NumberInput { Value = 9 } }
+        );
+        var result = await client.SendChordAsync(chord);
+        await _worker.StartAsync(CancellationToken.None);
+        var callback = await WaitForResultAsync(result.CallbackTaskId);
+        Assert.Equal(TaskState.Success, callback.State);
+        Assert.Equal(9, Assert.Single(CollectTask.Received));
+        var batch = await _batchStore.GetAsync(result.Id);
+        Assert.NotNull(batch);
+        Assert.Equal(1, batch.CompletedCount);
+        Assert.Equal(result.Header.TaskIds[0], Assert.Single(batch.FailedTaskIds));
+        Assert.Equal(BatchState.PartiallyCompleted, batch.State);
+        Assert.True(batch.CallbackPublished);
+    }
+
+    [Fact]
+    public async Task Group_StoreResultDisabled_PreservesStateWithoutOutput()
+    {
+        var group = new Group(
+            new Signature<IncrementTask, NumberInput, NumberInput>
+            {
+                Input = new NumberInput { Value = 1 },
+                StoreResult = false,
+            }
+        );
+        var result = await CreateClient().SendGroupAsync(group);
+        await _worker.StartAsync(CancellationToken.None);
+        var completed = await WaitForResultAsync(result.TaskIds[0]);
+        Assert.Equal(TaskState.Success, completed.State);
+        Assert.Null(completed.Result);
+    }
+
     public async ValueTask DisposeAsync()
     {
         await _worker.StopAsync(CancellationToken.None);

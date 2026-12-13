@@ -1,19 +1,11 @@
-using System.Runtime.ExceptionServices;
-using System.Text.Json;
-using System.Threading.Channels;
 using DotCelery.Core.Abstractions;
-using DotCelery.Core.Canvas;
 using DotCelery.Core.DeadLetter;
 using DotCelery.Core.Exceptions;
 using DotCelery.Core.Instrumentation;
 using DotCelery.Core.Models;
 using DotCelery.Core.Security;
-using DotCelery.Core.Serialization;
 using DotCelery.Worker.Execution;
-using DotCelery.Worker.Services;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace DotCelery.Worker;
 
@@ -101,28 +93,13 @@ public sealed partial class CeleryWorkerService
             using var tenant = _executor.EnterTenantScope(message.Message);
             var now = _timeProvider.GetUtcNow();
 
-            // Check if task has expired
-            if (message.Message.Expires.HasValue && message.Message.Expires.Value < now)
-            {
-                _logger.LogWarning("Task {TaskId} has expired, skipping", message.Message.Id);
-                if (
-                    !await _settler
-                        .DeadLetterAsync(message, DeadLetterReason.Expired)
-                        .ConfigureAwait(false)
-                )
-                {
-                    return;
-                }
-                await _settler.AckAsync(message).ConfigureAwait(false);
-                return;
-            }
-
             // A message whose ETA is still ahead goes to the delay store when one is configured.
             // Without one it is handed to a worker, which waits on it (WorkerOptions.MaxEtaWait)
             // in a task slot instead of holding this intake loop, so other queues keep flowing
             if (
                 message.Message.Eta.HasValue
                 && message.Message.Eta.Value > now
+                && !(message.Message.Expires < now)
                 && _options.UseDelayQueue
                 && _delayedMessageStore is not null
             )
@@ -207,6 +184,23 @@ public sealed partial class CeleryWorkerService
                 .ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (message.ClaimLost.IsCancellationRequested) { }
+        catch (OperationCanceledException) when (executionToken.IsCancellationRequested)
+        {
+            await HandleInterruptedAsync(message).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            // Publication and terminal settlement can also fail after the executor returns.
+            _logger.LogError(ex, "Failed to settle task {TaskId}", message.Message.Id);
+            if (!message.ClaimLost.IsCancellationRequested)
+                await _settler
+                    .ReturnAfterFailureAsync(
+                        message,
+                        _options.InfrastructureFailureRequeueDelay,
+                        executionToken
+                    )
+                    .ConfigureAwait(false);
+        }
         finally
         {
             DotCeleryMetrics.DecrementTasksInProgress(taskName);
@@ -273,53 +267,32 @@ public sealed partial class CeleryWorkerService
         {
             return;
         }
-        catch (UnknownTaskException ex)
+        catch (Exception ex) when (ex is UnknownTaskException or TaskExpiredException)
         {
-            // Redelivering a message that no worker can handle would loop forever, so it is kept
-            // as a dead letter and settled instead
-            _killSwitch?.RecordFailure(ex);
-            _logger.LogError(
-                ex,
-                "Rejecting message {TaskId} for unregistered task {TaskName}",
+            var expired = ex is TaskExpiredException;
+            var reason = expired ? DeadLetterReason.Expired : DeadLetterReason.UnknownTask;
+            if (!expired)
+                _killSwitch?.RecordFailure(ex);
+            _logger.LogWarning(
+                "Cannot run task {TaskId} ({TaskName}): {Reason}",
                 message.Message.Id,
-                message.Message.Task
+                message.Message.Task,
+                reason
             );
-            if (
-                !await _settler
-                    .DeadLetterAsync(message, DeadLetterReason.UnknownTask)
-                    .ConfigureAwait(false)
-            )
-            {
+            await _executor
+                .RejectUndeliverableAsync(message.Message, _workerName, reason, executionToken)
+                .ConfigureAwait(false);
+            if (!await _settler.DeadLetterAsync(message, reason).ConfigureAwait(false))
                 return;
-            }
-            await _settler.RejectAsync(message).ConfigureAwait(false);
-            return;
-        }
-        catch (JsonException ex)
-        {
-            // A payload that cannot be read will never become readable, so returning it to the
-            // broker would loop forever; it is kept as a dead letter and settled instead
-            _killSwitch?.RecordFailure(ex);
-            _logger.LogError(
-                ex,
-                "Rejecting message {TaskId} for task {TaskName}: its payload cannot be read",
-                message.Message.Id,
-                message.Message.Task
-            );
-            if (
-                !await _settler
-                    .DeadLetterAsync(message, DeadLetterReason.Rejected)
-                    .ConfigureAwait(false)
-            )
-            {
-                return;
-            }
-            await _settler.RejectAsync(message).ConfigureAwait(false);
+            if (expired)
+                await _settler.AckAsync(message).ConfigureAwait(false);
+            else
+                await _settler.RejectAsync(message).ConfigureAwait(false);
             return;
         }
         catch (Exception ex)
         {
-            // The outcome was not recorded (for example, the result backend is unavailable)
+            // The outcome or one of its publication checkpoints could not be recorded.
             _killSwitch?.RecordFailure(ex);
             _circuits.RecordFailure(message, ex);
             _logger.LogError(
@@ -413,58 +386,45 @@ public sealed partial class CeleryWorkerService
                 _activity?.IncrementProcessedTasks();
             }
 
-            if (result.State == TaskState.Success && !result.FollowUpsPublished)
+            if (
+                !result.FollowUpsPublished && result.State is TaskState.Success or TaskState.Failure
+            )
             {
-                if (
-                    !await _followUps
-                        .ContinueChainAsync(message, result, executionToken)
-                        .ConfigureAwait(false)
-                )
+                if (result.State == TaskState.Success)
                 {
-                    return;
-                }
-
-                if (
-                    !await _followUps
-                        .ContinueWithLinkAsync(message, result, executionToken)
-                        .ConfigureAwait(false)
-                )
-                {
-                    return;
-                }
-                try
-                {
-                    await _executor
-                        .CompleteFollowUpsAsync(result, executionToken)
-                        .ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(
-                        ex,
-                        "Failed to checkpoint follow-ups for task {TaskId}",
-                        result.TaskId
-                    );
-                    await _settler
-                        .ReturnAfterFailureAsync(
-                            message,
-                            _options.InfrastructureFailureRequeueDelay,
-                            executionToken
+                    if (!result.ChainPublished && message.Message.Chain is { Count: > 0 })
+                    {
+                        if (
+                            !await _followUps
+                                .ContinueChainAsync(message, result, executionToken)
+                                .ConfigureAwait(false)
                         )
-                        .ConfigureAwait(false);
-                    return;
+                            return;
+                        if (message.Message.Link is not null)
+                        {
+                            await _executor
+                                .CheckpointChainAsync(result, executionToken)
+                                .ConfigureAwait(false);
+                            result = result with { ChainPublished = true };
+                        }
+                    }
+                    if (
+                        !await _followUps
+                            .ContinueWithLinkAsync(message, result, executionToken)
+                            .ConfigureAwait(false)
+                    )
+                        return;
                 }
-            }
-            else if (result.State == TaskState.Failure)
-            {
-                if (
+                else if (
                     !await _followUps
                         .ContinueWithErrorLinkAsync(message, result, executionToken)
                         .ConfigureAwait(false)
                 )
-                {
                     return;
-                }
+
+                await _executor
+                    .CompleteFollowUpsAsync(result, executionToken)
+                    .ConfigureAwait(false);
             }
             else if (result.State == TaskState.Rejected)
             {

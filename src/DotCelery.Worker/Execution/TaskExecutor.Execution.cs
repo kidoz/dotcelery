@@ -1,21 +1,10 @@
-using System.Diagnostics;
 using System.Text.Json;
 using DotCelery.Core.Abstractions;
 using DotCelery.Core.Exceptions;
-using DotCelery.Core.Filters;
-using DotCelery.Core.Instrumentation;
 using DotCelery.Core.Models;
-using DotCelery.Core.MultiTenancy;
-using DotCelery.Core.Resilience;
 using DotCelery.Core.Signals;
-using DotCelery.Core.Storage.Stores;
-using DotCelery.Worker.Filters;
-using DotCelery.Worker.Registry;
-using DotCelery.Worker.Resilience;
-using DotCelery.Worker.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace DotCelery.Worker.Execution;
 
@@ -30,7 +19,7 @@ public sealed partial class TaskExecutor
     /// <returns>The task result.</returns>
     /// <remarks>
     /// Exceptions thrown by the task are returned as a <see cref="TaskState.Failure"/> result.
-    /// Any exception thrown by this method means the task outcome was not recorded.
+    /// A publication failure can leave a recorded outcome with outstanding signals or callbacks.
     /// </remarks>
     /// <exception cref="UnknownTaskException">The task is not registered.</exception>
     /// <exception cref="OperationCanceledException">
@@ -51,11 +40,42 @@ public sealed partial class TaskExecutor
         using var processActivity = StartProcessActivity(message);
 
         var registration = _registry.GetTask(message.Task);
+        var recorded = await _resultBackend
+            .GetResultAsync(message.Id, cancellationToken)
+            .ConfigureAwait(false);
+        if (recorded?.PendingDelivery is { } key && key == DeliveryKey(message))
+        {
+            // A retry is superseded by the next attempt. Never write an acknowledgement
+            // checkpoint over the newer attempt, which might already be running.
+            if (recorded.State == TaskState.Retry)
+            {
+                ThrowIfExpired(message);
+            }
+            return await ResumeOutcomeAsync(
+                    message,
+                    recorded,
+                    registration?.OutputType,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
+        }
+
+        ThrowIfExpired(message);
         if (registration is null)
         {
             _logger.LogError("Unknown task: {TaskName}", message.Task);
             throw new UnknownTaskException(message.Task);
         }
+
+        if (!message.StoreResult && (message.Chain is { Count: > 0 } || message.Link is not null))
+            return await RecordRejectedAsync(
+                    message,
+                    new RejectException("Continuations require stored output."),
+                    startTime,
+                    workerName,
+                    cancellationToken
+                )
+                .ConfigureAwait(false);
 
         // A task's [Retry] attribute wins over the worker's default policy
         var retryPolicy = registration.RetryPolicy ?? _resilienceOptions?.DefaultRetryPolicy;
@@ -192,6 +212,7 @@ public sealed partial class TaskExecutor
                             )
                             .ConfigureAwait(false);
 
+                        ThrowIfExpired(message);
                         taskBodyRunning = true;
                     },
                     taskToken
@@ -272,68 +293,44 @@ public sealed partial class TaskExecutor
                             )
                             .ConfigureAwait(false);
                     }
-                    if (original.State == TaskState.Success && !original.SignalsPublished)
-                    {
-                        var output =
-                            original.Result is not null && registration.OutputType is not null
-                                ? _serializer.Deserialize(original.Result, registration.OutputType)
-                                : null;
-                        original = await PublishSuccessSignalsAsync(
-                                message,
-                                original,
-                                output,
-                                cancellationToken
-                            )
-                            .ConfigureAwait(false);
-                    }
-                    return original with { IsDuplicate = true };
-                }
-
-                // Store the result if it's a terminal state
-                if (
-                    filterProvidedResult.State
-                    is TaskState.Success
-                        or TaskState.Rejected
-                        or TaskState.Failure
-                )
-                {
-                    await RecordOutcomeAsync(filterProvidedResult, cancellationToken)
-                        .ConfigureAwait(false);
-                }
-
-                _logger.LogInformation(
-                    "Task {TaskId} completed with filter-provided result: {State}",
-                    message.Id,
-                    filterProvidedResult.State
-                );
-
-                if (filterProvidedResult.State == TaskState.Success)
-                {
-                    var output =
-                        filterProvidedResult.Result is not null
-                        && registration.OutputType is not null
-                            ? _serializer.Deserialize(
-                                filterProvidedResult.Result,
-                                registration.OutputType
-                            )
-                            : null;
-                    return await PublishSuccessSignalsAsync(
+                    return await ResumeOutcomeAsync(
                             message,
-                            filterProvidedResult,
-                            output,
+                            original,
+                            registration.OutputType,
                             cancellationToken
                         )
                         .ConfigureAwait(false);
                 }
-                return filterProvidedResult;
+
+                if (!TaskStateValidator.IsTerminal(filterProvidedResult.State))
+                    return filterProvidedResult;
+                var output =
+                    message.StoreResult
+                    && filterProvidedResult.State == TaskState.Success
+                    && filterProvidedResult.Result is not null
+                    && registration.OutputType is not null
+                        ? _serializer.Deserialize(
+                            filterProvidedResult.Result,
+                            registration.OutputType
+                        )
+                        : null;
+                return await RecordAndNotifyAsync(
+                        message,
+                        filterProvidedResult,
+                        cancellationToken,
+                        output
+                    )
+                    .ConfigureAwait(false);
             }
 
             var taskResult = new TaskResult
             {
                 TaskId = message.Id,
                 State = TaskState.Success,
-                FollowUpsPublished = message.Chain is not { Count: > 0 } && message.Link is null,
-                Result = result is not null ? _serializer.Serialize(result) : null,
+                Result =
+                    message.StoreResult && result is not null
+                        ? _serializer.Serialize(result)
+                        : null,
                 ContentType = _serializer.ContentType,
                 CompletedAt = _timeProvider.GetUtcNow(),
                 Duration = duration,
@@ -341,23 +338,14 @@ public sealed partial class TaskExecutor
                 Worker = workerName,
             };
 
-            await RecordOutcomeAsync(taskResult, cancellationToken).ConfigureAwait(false);
-
             _logger.LogInformation(
                 "Task {TaskId} completed successfully in {Duration}ms",
                 message.Id,
                 duration.TotalMilliseconds
             );
 
-            taskResult = await PublishSuccessSignalsAsync(
-                    message,
-                    taskResult,
-                    result,
-                    cancellationToken
-                )
+            return await RecordAndNotifyAsync(message, taskResult, cancellationToken, result)
                 .ConfigureAwait(false);
-
-            return taskResult;
         }
         catch (OperationCanceledException)
             when (taskBodyRunning
@@ -414,41 +402,13 @@ public sealed partial class TaskExecutor
                 RetryAfter = retryAfter,
             };
 
-            await RecordOutcomeAsync(taskResult, cancellationToken).ConfigureAwait(false);
-
-            // Dispatch retry signals
-            await _signalDispatcher
-                .DispatchAsync(
-                    new TaskRetrySignal
-                    {
-                        TaskId = message.Id,
-                        TaskName = message.Task,
-                        Timestamp = _timeProvider.GetUtcNow(),
-                        Exception = ex.InnerException ?? ex,
-                        RetryCount = message.Retries,
-                        Countdown = ex.Countdown,
-                        Worker = workerName,
-                    },
-                    cancellationToken
+            return await RecordAndNotifyAsync(
+                    message,
+                    taskResult,
+                    cancellationToken,
+                    error: ex.InnerException ?? ex
                 )
                 .ConfigureAwait(false);
-
-            await _signalDispatcher
-                .DispatchAsync(
-                    new TaskPostRunSignal
-                    {
-                        TaskId = message.Id,
-                        TaskName = message.Task,
-                        Timestamp = _timeProvider.GetUtcNow(),
-                        State = TaskState.Retry,
-                        Duration = taskResult.Duration,
-                        Worker = workerName,
-                    },
-                    cancellationToken
-                )
-                .ConfigureAwait(false);
-
-            return taskResult;
         }
         catch (RejectException ex)
         {
@@ -489,40 +449,13 @@ public sealed partial class TaskExecutor
                     RetryAfter = retryAfter,
                 };
 
-                await RecordOutcomeAsync(retryResult, cancellationToken).ConfigureAwait(false);
-
-                await _signalDispatcher
-                    .DispatchAsync(
-                        new TaskRetrySignal
-                        {
-                            TaskId = message.Id,
-                            TaskName = message.Task,
-                            Timestamp = _timeProvider.GetUtcNow(),
-                            Exception = ex,
-                            RetryCount = message.Retries,
-                            Countdown = retryAfter,
-                            Worker = workerName,
-                        },
-                        cancellationToken
+                return await RecordAndNotifyAsync(
+                        message,
+                        retryResult,
+                        cancellationToken,
+                        error: ex
                     )
                     .ConfigureAwait(false);
-
-                await _signalDispatcher
-                    .DispatchAsync(
-                        new TaskPostRunSignal
-                        {
-                            TaskId = message.Id,
-                            TaskName = message.Task,
-                            Timestamp = _timeProvider.GetUtcNow(),
-                            State = TaskState.Retry,
-                            Duration = retryResult.Duration,
-                            Worker = workerName,
-                        },
-                        cancellationToken
-                    )
-                    .ConfigureAwait(false);
-
-                return retryResult;
             }
 
             _logger.LogError(ex, "Task {TaskId} failed", message.Id);
@@ -538,45 +471,20 @@ public sealed partial class TaskExecutor
                 Worker = workerName,
             };
 
-            await RecordOutcomeAsync(taskResult, cancellationToken).ConfigureAwait(false);
-
-            // Dispatch failure signals
-            await _signalDispatcher
-                .DispatchAsync(
-                    new TaskFailureSignal
-                    {
-                        TaskId = message.Id,
-                        TaskName = message.Task,
-                        Timestamp = _timeProvider.GetUtcNow(),
-                        Exception = ex,
-                        RetryCount = message.Retries,
-                        Duration = taskResult.Duration,
-                        Worker = workerName,
-                    },
-                    cancellationToken
-                )
+            return await RecordAndNotifyAsync(message, taskResult, cancellationToken, error: ex)
                 .ConfigureAwait(false);
-
-            await _signalDispatcher
-                .DispatchAsync(
-                    new TaskPostRunSignal
-                    {
-                        TaskId = message.Id,
-                        TaskName = message.Task,
-                        Timestamp = _timeProvider.GetUtcNow(),
-                        State = TaskState.Failure,
-                        Duration = taskResult.Duration,
-                        Worker = workerName,
-                    },
-                    cancellationToken
-                )
-                .ConfigureAwait(false);
-
-            return taskResult;
         }
         finally
         {
             _revocationManager.UnregisterTask(message.Id);
         }
     }
+
+    private void ThrowIfExpired(TaskMessage message)
+    {
+        if (message.Expires < _timeProvider.GetUtcNow())
+            throw new TaskExpiredException();
+    }
 }
+
+internal sealed class TaskExpiredException : Exception;

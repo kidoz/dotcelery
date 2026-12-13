@@ -1,14 +1,7 @@
 using System.Runtime.ExceptionServices;
-using System.Text.Json;
 using System.Threading.Channels;
 using DotCelery.Core.Abstractions;
-using DotCelery.Core.Canvas;
-using DotCelery.Core.DeadLetter;
-using DotCelery.Core.Exceptions;
-using DotCelery.Core.Instrumentation;
-using DotCelery.Core.Models;
 using DotCelery.Core.Security;
-using DotCelery.Core.Serialization;
 using DotCelery.Worker.Execution;
 using DotCelery.Worker.Services;
 using Microsoft.Extensions.Hosting;
@@ -143,7 +136,13 @@ public sealed partial class CeleryWorkerService : BackgroundService
 
         try
         {
-            pendingRead = await PumpMessagesAsync(consumer, intakeCts.Token).ConfigureAwait(false);
+            var pump = PumpMessagesAsync(consumer, intakeCts.Token);
+            // Readers run until the pump closes the channel. A reader that exits first
+            // must stop intake, otherwise a full channel can hide a fault indefinitely.
+            var completed = await Task.WhenAny(workers.Append(pump)).ConfigureAwait(false);
+            if (completed != pump)
+                await intakeCts.CancelAsync().ConfigureAwait(false);
+            pendingRead = await pump.ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -154,8 +153,14 @@ public sealed partial class CeleryWorkerService : BackgroundService
             _workChannel.Writer.Complete();
         }
 
-        await Task.WhenAll(workers).ConfigureAwait(false);
-        await CloseConsumerAsync(consumer, consumeCts, pendingRead).ConfigureAwait(false);
+        try
+        {
+            await Task.WhenAll(workers).ConfigureAwait(false);
+        }
+        finally
+        {
+            await CloseConsumerAsync(consumer, consumeCts, pendingRead).ConfigureAwait(false);
+        }
 
         if (intakeCts.IsCancellationRequested)
         {

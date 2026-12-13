@@ -80,7 +80,7 @@ public sealed class QueuedTaskSignalDispatcher : ITaskSignalDispatcher
         }
         catch (Exception ex)
         {
-            // Terminal task signals drive workflows; their enqueue must precede completion.
+            // The worker checkpoints these outcome signals before continuing or retrying.
             _logger.LogError(
                 ex,
                 "Failed to queue signal {SignalType} for task {TaskId}",
@@ -91,6 +91,7 @@ public sealed class QueuedTaskSignalDispatcher : ITaskSignalDispatcher
                 signal
                 is TaskSuccessSignal
                     or TaskFailureSignal
+                    or TaskRetrySignal
                     or TaskRevokedSignal
                     or TaskRejectedSignal
             )

@@ -103,6 +103,19 @@ public sealed class SignalQueueProcessorTests
                 )
                 .AsTask()
         );
+        await Assert.ThrowsAsync<IOException>(() =>
+            dispatcher
+                .DispatchAsync(
+                    new TaskRetrySignal
+                    {
+                        TaskId = "task",
+                        TaskName = "test",
+                        Timestamp = DateTimeOffset.UtcNow,
+                        Exception = new InvalidOperationException("retry"),
+                    }
+                )
+                .AsTask()
+        );
     }
 
     [Fact]

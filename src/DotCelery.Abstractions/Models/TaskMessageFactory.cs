@@ -121,6 +121,7 @@ public static class TaskMessageFactory
         {
             Id = id,
             Task = signature.TaskName,
+            StoreResult = signature.StoreResult,
             Args = args,
             ContentType = contentType,
             Timestamp = timestamp,

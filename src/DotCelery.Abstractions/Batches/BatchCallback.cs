@@ -9,6 +9,9 @@ namespace DotCelery.Core.Batches;
 /// </remarks>
 public sealed record BatchCallback
 {
+    /// <summary>Gets whether to retain successful output bytes. State and delivery checkpoints are always recorded.</summary>
+    public bool StoreResult { get; init; } = true;
+
     /// <summary>
     /// Gets the name of the task to run.
     /// </summary>

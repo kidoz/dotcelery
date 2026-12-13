@@ -7,6 +7,15 @@ namespace DotCelery.Core.Models;
 /// </summary>
 public sealed record TaskResult
 {
+    /// <summary>Gets whether a revocation interrupted a running task.</summary>
+    public bool Terminated { get; init; }
+
+    /// <summary>Gets whether the chain was published before a separate success callback.</summary>
+    public bool ChainPublished { get; init; }
+
+    /// <summary>Identifies the delivery whose signals, retry or continuations may need publication.</summary>
+    public string? PendingDelivery { get; init; }
+
     /// <summary>
     /// Gets the task invocation ID.
     /// </summary>
@@ -25,12 +34,12 @@ public sealed record TaskResult
     public bool IsDuplicate { get; init; }
 
     /// <summary>
-    /// Gets whether the successful task's chain and linked callback have been published.
+    /// Gets whether all success or failure continuations have been published.
     /// An unfinished continuation is resumed when the original delivery is redelivered.
     /// </summary>
     public bool FollowUpsPublished { get; init; }
 
-    /// <summary>Gets whether successful completion signals have been durably handled.</summary>
+    /// <summary>Gets whether outcome signals have been durably handled.</summary>
     public bool SignalsPublished { get; init; }
 
     /// <summary>

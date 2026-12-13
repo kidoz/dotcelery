@@ -148,6 +148,7 @@ public sealed class CanvasClient : ICanvasClient
                     Callback = new BatchCallback
                     {
                         TaskId = callbackTaskId,
+                        StoreResult = callback.StoreResult,
                         TaskName = callback.TaskName,
                         Args = callback.Args,
                         ContentType = _serializer.ContentType,
@@ -211,6 +212,7 @@ public sealed class CanvasClient : ICanvasClient
                     batchId: batchId
                 ) with
                 {
+                    StoreResult = signature.StoreResult,
                     RootId = canvasId,
                     ParentId = parentId,
                     Chain = chain is { Count: > 0 } ? chain : null,
@@ -231,6 +233,11 @@ public sealed class CanvasClient : ICanvasClient
 
     private Signature Materialize(Signature signature, HashSet<Signature> visited)
     {
+        if (!signature.StoreResult && signature.Link is not null)
+            throw new ArgumentException(
+                "A linked success callback requires a stored result.",
+                nameof(signature)
+            );
         visited.Add(signature);
 
         return new()
@@ -336,7 +343,14 @@ public sealed class CanvasClient : ICanvasClient
 
     // A chain travels as its first task with the remaining steps on its message, so the worker
     // that runs a step publishes the next one
-    private List<ChainStep> BuildChainSteps(IReadOnlyList<Signature> signatures) =>
+    private List<ChainStep> BuildChainSteps(IReadOnlyList<Signature> signatures)
+    {
+        if (signatures.SkipLast(1).Any(step => !step.StoreResult))
+            throw new ArgumentException(
+                "Intermediate chain steps require stored results for continuation recovery.",
+                nameof(signatures)
+            );
+        return
         [
             .. signatures.Select(signature => new ChainStep
             {
@@ -344,6 +358,7 @@ public sealed class CanvasClient : ICanvasClient
                 Signature = ToMessageSignature(signature),
             }),
         ];
+    }
 
     // What a group member publishes, and the task it completes with
     private sealed record MemberPublish(

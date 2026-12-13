@@ -30,14 +30,18 @@ internal sealed class RetryScheduler(
         {
             var deliveryTime = timeProvider.GetUtcNow().Add(result.RetryAfter.Value);
 
-            if (options.RequeueRateLimitedToDelayQueue && delayedMessageStore is not null)
+            if (
+                options.UseDelayQueue
+                && delayedMessageStore is not null
+                && (!result.DoNotIncrementRetries || options.RequeueRateLimitedToDelayQueue)
+            )
             {
                 await delayedMessageStore
                     .AddAsync(retryMessage, deliveryTime, CancellationToken.None)
                     .ConfigureAwait(false);
 
                 logger.LogDebug(
-                    "Task {TaskId} rate limited, scheduled for retry at {DeliveryTime}",
+                    "Task {TaskId} scheduled for retry at {DeliveryTime}",
                     message.Message.Id,
                     deliveryTime
                 );
@@ -50,7 +54,7 @@ internal sealed class RetryScheduler(
                     .ConfigureAwait(false);
 
                 logger.LogDebug(
-                    "Task {TaskId} rate limited, requeued with ETA {Eta}",
+                    "Task {TaskId} requeued with ETA {Eta}",
                     message.Message.Id,
                     deliveryTime
                 );

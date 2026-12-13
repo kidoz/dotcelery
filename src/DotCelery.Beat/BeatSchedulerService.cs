@@ -560,7 +560,10 @@ public sealed class BeatSchedulerService : BackgroundService
             priority: entry.Options?.Priority ?? signature.Priority,
             tenantId: signature.Headers.GetTenantId(),
             headers: signature.Headers
-        );
+        ) with
+        {
+            StoreResult = signature.StoreResult,
+        };
 
         return message;
     }

@@ -2,7 +2,6 @@ using DotCelery.Backend.InMemory.Storage;
 using DotCelery.Client;
 using DotCelery.Client.Canvas;
 using DotCelery.Core.Abstractions;
-using DotCelery.Core.Batches;
 using DotCelery.Core.Canvas;
 using DotCelery.Core.Models;
 using DotCelery.Core.Serialization;
@@ -17,6 +16,27 @@ public sealed class CanvasClientTests : IAsyncDisposable
     private readonly RecordingBroker _broker = new();
     private readonly JsonMessageSerializer _serializer = new();
     private readonly BatchStore _batchStore = new(new InMemoryStorageProvider());
+
+    [Fact]
+    public async Task SuppressedContinuationInput_IsRefusedBeforePublishingAnyMember()
+    {
+        var client = CreateClient();
+        var last = new Signature { TaskName = "last" };
+        var first = new Signature { TaskName = "first", StoreResult = false };
+        var withLink = new Signature
+        {
+            TaskName = "linked",
+            Link = last,
+            StoreResult = false,
+        };
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await client.SendGroupAsync(new Group(last, new Chain(first, last)))
+        );
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await client.SendGroupAsync(new Group(last, withLink))
+        );
+        Assert.Empty(_broker.Published);
+    }
 
     [Fact]
     public async Task SendChainAsync_PublishesTheFirstStepWithTheRest()

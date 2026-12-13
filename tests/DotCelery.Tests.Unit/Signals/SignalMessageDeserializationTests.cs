@@ -44,6 +44,63 @@ public sealed class SignalMessageDeserializationTests
     }
 
     [Fact]
+    public void RetrySignal_OnlyCarriesBoundedDiagnosticText()
+    {
+        var signal = new TaskRetrySignal
+        {
+            TaskId = "retry",
+            TaskName = "test.task",
+            Timestamp = DateTimeOffset.UtcNow,
+            Exception = new InvalidOperationException(
+                new string('x', 2048),
+                new IOException("private")
+            ),
+        };
+        var envelope = SignalMessage.Create(signal);
+        Assert.DoesNotContain("private", envelope.Payload);
+        var restored = Assert.IsType<TaskRetrySignal>(envelope.Deserialize());
+        Assert.Equal(1024, restored.Exception!.Message.Length);
+        Assert.Null(restored.Exception.InnerException);
+    }
+
+    [Fact]
+    public void FailureSignal_AcceptsLegacyMessageAndRejectsUnknownVersion()
+    {
+        var envelope = SignalMessage.Create(
+            new TaskFailureSignal
+            {
+                TaskId = "failed",
+                TaskName = "test.task",
+                Timestamp = DateTimeOffset.UtcNow,
+                Exception = new InvalidOperationException("legacy"),
+                Duration = TimeSpan.Zero,
+            }
+        );
+        var legacy = envelope with
+        {
+            Payload = envelope.Payload.Replace(
+                "\"version\":1,\"message\"",
+                "\"Message\"",
+                StringComparison.Ordinal
+            ),
+        };
+        Assert.NotEqual(envelope.Payload, legacy.Payload);
+        Assert.Equal(
+            "legacy",
+            Assert.IsType<TaskFailureSignal>(legacy.Deserialize()).Exception.Message
+        );
+        var future = envelope with
+        {
+            Payload = envelope.Payload.Replace(
+                "\"version\":1",
+                "\"version\":2",
+                StringComparison.Ordinal
+            ),
+        };
+        Assert.Throws<JsonException>(() => future.Deserialize());
+    }
+
+    [Fact]
     public void Deserialize_AcceptsKnownTaskSignal()
     {
         var success = new TaskSuccessSignal

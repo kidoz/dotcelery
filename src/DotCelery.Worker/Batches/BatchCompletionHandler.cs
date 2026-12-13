@@ -97,7 +97,8 @@ public sealed class BatchCompletionHandler
         CancellationToken cancellationToken
     )
     {
-        await MarkTaskFailedAsync(signal.TaskId, cancellationToken).ConfigureAwait(false);
+        await MarkTaskFailedAsync(signal.BatchMemberId ?? signal.TaskId, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -106,7 +107,8 @@ public sealed class BatchCompletionHandler
         CancellationToken cancellationToken
     )
     {
-        await MarkTaskFailedAsync(signal.TaskId, cancellationToken).ConfigureAwait(false);
+        await MarkTaskFailedAsync(signal.BatchMemberId ?? signal.TaskId, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -115,7 +117,8 @@ public sealed class BatchCompletionHandler
         CancellationToken cancellationToken
     )
     {
-        await MarkTaskFailedAsync(signal.TaskId, cancellationToken).ConfigureAwait(false);
+        await MarkTaskFailedAsync(signal.BatchMemberId ?? signal.TaskId, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     private async Task MarkTaskFailedAsync(string taskId, CancellationToken cancellationToken)
@@ -195,7 +198,10 @@ public sealed class BatchCompletionHandler
                         priority: callback.Priority ?? 0,
                         headers: callback.Headers,
                         batchId: batch.Id
-                    ),
+                    ) with
+                    {
+                        StoreResult = callback.StoreResult,
+                    },
                     cancellationToken
                 )
                 .ConfigureAwait(false);

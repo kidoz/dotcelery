@@ -10,8 +10,8 @@ public static class TaskStateValidator
     /// </summary>
     private static readonly Dictionary<TaskState, HashSet<TaskState>> ValidTransitions = new()
     {
-        [TaskState.Pending] = [TaskState.Received, TaskState.Revoked],
-        [TaskState.Received] = [TaskState.Started, TaskState.Revoked],
+        [TaskState.Pending] = [TaskState.Received, TaskState.Revoked, TaskState.Rejected],
+        [TaskState.Received] = [TaskState.Started, TaskState.Revoked, TaskState.Rejected],
         [TaskState.Started] =
         [
             TaskState.Success,
@@ -29,7 +29,7 @@ public static class TaskStateValidator
             TaskState.Revoked,
             TaskState.Rejected,
         ],
-        [TaskState.Requeued] = [TaskState.Received, TaskState.Revoked],
+        [TaskState.Requeued] = [TaskState.Received, TaskState.Revoked, TaskState.Rejected],
         [TaskState.Progress] =
         [
             TaskState.Progress,

@@ -1,6 +1,4 @@
 using DotCelery.Core.Abstractions;
-using DotCelery.Core.DeadLetter;
-using DotCelery.Core.Models;
 using Microsoft.Extensions.Logging;
 
 namespace DotCelery.Worker.Execution;
@@ -27,12 +25,13 @@ internal sealed class EtaWaiter(
     /// <returns><c>true</c> when the message should be processed now.</returns>
     public async Task<bool> WaitAsync(BrokerMessage message, CancellationToken executionToken)
     {
-        if (message.Message.Eta is not { } eta || eta <= timeProvider.GetUtcNow())
+        var now = timeProvider.GetUtcNow();
+        if (message.Message.Expires < now || message.Message.Eta is not { } eta || eta <= now)
         {
             return true;
         }
 
-        var wait = eta - timeProvider.GetUtcNow();
+        var wait = eta - now;
         if (wait > options.MaxEtaWait)
         {
             wait = options.MaxEtaWait;
@@ -42,7 +41,8 @@ internal sealed class EtaWaiter(
         if (message.ClaimLost.IsCancellationRequested)
             return false;
 
-        if (eta > timeProvider.GetUtcNow())
+        now = timeProvider.GetUtcNow();
+        if (eta > now && !(message.Message.Expires < now))
         {
             logger.LogDebug(
                 "Task {TaskId} has future ETA {Eta}, returning it to the broker to be redelivered",
@@ -53,26 +53,7 @@ internal sealed class EtaWaiter(
             return false;
         }
 
-        // The wait can carry a message past its expiry, which the intake loop checked before it
-        // handed the message over
-        if (
-            message.Message.Expires.HasValue
-            && message.Message.Expires.Value < timeProvider.GetUtcNow()
-        )
-        {
-            logger.LogWarning("Task {TaskId} has expired, skipping", message.Message.Id);
-            if (
-                !await settler
-                    .DeadLetterAsync(message, DeadLetterReason.Expired)
-                    .ConfigureAwait(false)
-            )
-            {
-                return false;
-            }
-            await settler.AckAsync(message).ConfigureAwait(false);
-            return false;
-        }
-
+        // The executor checks expiry again after prefetch and just before invocation.
         return true;
     }
 }

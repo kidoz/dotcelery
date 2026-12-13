@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using DotCelery.Core.Models;
 
 namespace DotCelery.Core.Signals;
@@ -160,6 +161,9 @@ public sealed record TaskSuccessSignal : ITaskSignal
 /// </summary>
 public sealed record TaskFailureSignal : ITaskSignal
 {
+    /// <summary>Gets the final step ID of a chord member that stopped before its final step.</summary>
+    public string? BatchMemberId { get; init; }
+
     /// <inheritdoc />
     public required string TaskId { get; init; }
 
@@ -172,6 +176,7 @@ public sealed record TaskFailureSignal : ITaskSignal
     /// <summary>
     /// Gets the exception that caused the failure.
     /// </summary>
+    [JsonConverter(typeof(SignalExceptionConverter))]
     public required Exception Exception { get; init; }
 
     /// <summary>
@@ -207,6 +212,7 @@ public sealed record TaskRetrySignal : ITaskSignal
     /// <summary>
     /// Gets the exception that triggered the retry (if any).
     /// </summary>
+    [JsonConverter(typeof(SignalExceptionConverter))]
     public Exception? Exception { get; init; }
 
     /// <summary>
@@ -230,6 +236,9 @@ public sealed record TaskRetrySignal : ITaskSignal
 /// </summary>
 public sealed record TaskRevokedSignal : ITaskSignal
 {
+    /// <summary>Gets the final step ID of a chord member that stopped before its final step.</summary>
+    public string? BatchMemberId { get; init; }
+
     /// <inheritdoc />
     public required string TaskId { get; init; }
 
@@ -255,6 +264,9 @@ public sealed record TaskRevokedSignal : ITaskSignal
 /// </summary>
 public sealed record TaskRejectedSignal : ITaskSignal
 {
+    /// <summary>Gets the final step ID of a chord member that stopped before its final step.</summary>
+    public string? BatchMemberId { get; init; }
+
     /// <inheritdoc />
     public required string TaskId { get; init; }
 

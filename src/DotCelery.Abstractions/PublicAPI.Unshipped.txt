@@ -127,3 +127,19 @@ DotCelery.Core.Signals.SignalTypeRegistry.WriteLegacyTypeNames.set -> void
 DotCelery.Core.Signals.SignalTypeRegistry.Create(DotCelery.Core.Signals.ITaskSignal! signal, System.Text.Json.JsonSerializerOptions? jsonOptions = null) -> DotCelery.Core.Signals.SignalMessage!
 DotCelery.Core.Signals.SignalTypeRegistry.Deserialize(DotCelery.Core.Signals.SignalMessage! message, System.Text.Json.JsonSerializerOptions? jsonOptions = null) -> DotCelery.Core.Signals.ITaskSignal!
 DotCelery.Core.Signals.SignalTypeRegistry.Register(string! discriminator, System.Text.Json.Serialization.Metadata.JsonTypeInfo! typeInfo) -> void
+DotCelery.Core.Models.TaskMessage.StoreResult.get -> bool
+DotCelery.Core.Models.TaskMessage.StoreResult.init -> void
+DotCelery.Core.Batches.BatchCallback.StoreResult.get -> bool
+DotCelery.Core.Batches.BatchCallback.StoreResult.init -> void
+DotCelery.Core.Models.TaskResult.PendingDelivery.get -> string?
+DotCelery.Core.Models.TaskResult.PendingDelivery.init -> void
+DotCelery.Core.Models.TaskResult.Terminated.get -> bool
+DotCelery.Core.Models.TaskResult.Terminated.init -> void
+DotCelery.Core.Signals.TaskFailureSignal.BatchMemberId.get -> string?
+DotCelery.Core.Signals.TaskFailureSignal.BatchMemberId.init -> void
+DotCelery.Core.Signals.TaskRejectedSignal.BatchMemberId.get -> string?
+DotCelery.Core.Signals.TaskRejectedSignal.BatchMemberId.init -> void
+DotCelery.Core.Signals.TaskRevokedSignal.BatchMemberId.get -> string?
+DotCelery.Core.Signals.TaskRevokedSignal.BatchMemberId.init -> void
+DotCelery.Core.Models.TaskResult.ChainPublished.get -> bool
+DotCelery.Core.Models.TaskResult.ChainPublished.init -> void
