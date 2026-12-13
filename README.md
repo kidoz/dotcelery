@@ -1,6 +1,6 @@
 <h1><img src="assets/dotcelery-logo.png" alt="DotCelery" width="520" /></h1>
 
-[![.NET](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/)
+[![.NET 10 and 11](https://img.shields.io/badge/.NET-10.0%20%7C%2011.0-512BD4)](docs/reference/packages.md#source-builds-and-runtime-requirements)
 [![C#](https://img.shields.io/badge/C%23-14-239120)](https://learn.microsoft.com/dotnet/csharp/)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -44,8 +44,6 @@ New to DotCelery? Start with [Run your first task](docs/tutorials/first-task.md)
 - **`field` Keyword** - Semi-auto properties with validation
 - **`params ReadOnlySpan<T>`** - Zero-allocation variadic methods
 - **Operators in Classes** - Fluent API support (`chain + signature`)
-
-See [ROADMAP.md](ROADMAP.md) for known gaps in the features above and for planned features.
 
 ## Quick Start
 
@@ -294,9 +292,15 @@ var chord = new Group(
 var chordResult = await canvasClient.SendChordAsync(chord);
 ```
 
-The callback runs once, in whichever worker settles the last header task, when every header task
-has finished — whether it succeeded or failed. The callback receives the input given in its
-signature, and the batch ID is on its message, so it can read the header results.
+The worker that settles the last header task claims the callback, including when a member fails.
+If an earlier step in a chain fails, is rejected or is revoked, the batch counts that chain as
+one failed member under its final step ID. The callback receives the input given in its signature
+and can inspect the batch using the batch ID on its message. Keep callbacks idempotent because
+a crash before the publication checkpoint can cause redelivery.
+
+Set `StoreResult = false` on a standalone signature or final step to omit successful output while
+retaining task state. [Output retention](docs/reference/task-contracts.md#output-retention) explains
+the restrictions for continuations and upgrades.
 
 A signature can also carry callbacks of its own: `Link` runs when the task succeeds, with the
 task's result as its input, and `LinkError` runs when it fails, with a `TaskErrorInfo` payload
@@ -309,7 +313,7 @@ mixes them, and a chord's header may do the same. A chain member completes with 
 which is what the group's result and a chord's batch track, so
 `new Group(chain1, chain2).WithCallback(callback)` runs the callback once both chains finished,
 and `group.Then(callback)` is that same chord under the workflow name. A chord cannot itself be a
-member of a group; see [ROADMAP.md](ROADMAP.md#known-gaps).
+member of a group.
 
 ## Saga State Machine
 
@@ -629,7 +633,7 @@ dotnet run --project samples/DotCelery.Dashboard.Demo --framework net11.0 -- --D
 
 The React/TypeScript UI, compiled Tailwind CSS, and logo are embedded in `DotCelery.Dashboard`;
 serving the dashboard needs no external scripts, CDN, or Node.js runtime. Building from source
-requires Node.js 24.3 or later. Run `npm ci` and `npm run check` for frontend linting,
+requires Node.js 26 or later. Run `npm ci` and `npm run check` for frontend linting,
 formatting, type checking, and presentation tests; `npm run test:browser` runs the Chromium
 regression suite. See [frontend development](docs/how-to/develop-dashboard.md) for hot reload.
 

@@ -37,6 +37,11 @@ the presence of a failed summary alone is insufficient to reconstruct its input.
 See the existing [retry configuration examples](../../README.md#retry-policies)
 for the registration syntax.
 
+With `UseDelayQueue` off, a positive backoff republishes through the broker
+with an ETA even if a delay store is registered. With it on, configure the
+delay store and run `AddDelayedMessageDispatcher()` on a host that drains it.
+`RequeueRateLimitedToDelayQueue` controls only throttled deliveries.
+
 ## Cancellation is cooperative
 
 A revocation can prevent a pending task from starting. With termination requested,
@@ -46,7 +51,7 @@ the token can retain its slot or finish its operation.
 Consequently, the dashboard reports an accepted cancellation request separately
 from the task's eventual state. Terminal outcomes end the pending message even
 when the task succeeded or failed rather than becoming revoked. Hard time limits
-also remain cooperative, as recorded in the [known gaps](../../ROADMAP.md#delivery-and-reliability).
+also remain cooperative.
 
 ## Claims, retention, and uncertainty
 
@@ -61,6 +66,22 @@ failed; inspect current state before submitting the action again.
 
 ## Recover publication after a crash
 
+The executor records a fingerprint of the delivery alongside the outcome.
+Before executing a redelivery it checks the saved result for unfinished work
+from that same message. A matching retry resumes unfinished notifications
+and scheduling until the next attempt supersedes it. A matching terminal
+outcome resumes signal handling,
+then any outstanding chain step or callback. When a step has both a chain and
+a success link, the worker checkpoints the chain publication separately.
+Successful completion of all publications clears the terminal fingerprint.
+A crash before a checkpoint can repeat the preceding publication. Recovery
+depends on result retention and adds a result lookup before execution.
+
+After message validation, an unknown task ends in `Rejected`. The executor
+checks expiry after prefetch and just before invocation. Expired tasks with
+existing state or batch membership also reach `Rejected`. An untracked
+expired delivery outside a batch goes directly to dead-letter handling.
+
 The built-in inbox stores the successful outcome, including the signal and
 follow-up checkpoints, with its processed marker. That payload remains available
 for `InboxRetention` (default seven days), extended to cover `MaxMessageAge` when
@@ -69,10 +90,12 @@ uses the stored payload without running the task body or inventing a new success
 The retained payload has the same sensitivity as a result; include inbox storage
 in your data-retention policy. Checkpoint writes refresh its retention.
 
-Workflow completion handlers are critical signals: a handler failure propagates
-so a successful delivery can replay unfinished signals. Other observation
-handlers remain best effort. Queued dispatch propagates a failed terminal task signal enqueue; its
-processor retries critical handler failures under the signal store retry policy.
+Workflow completion handlers are critical. If one fails, redelivery can
+replay unfinished signals. Other observation handlers remain best effort.
+Queued dispatch propagates enqueue failures for terminal and retry signals.
+If the signal queue is unavailable, the worker defers scheduling the retry
+until it can enqueue the signal. The processor retries critical handler
+failures under the signal store retry policy.
 Monitor `signals.failed` and recover archived signals when that budget is
 exhausted. Chord callbacks, saga steps, and compensations also
 have recoverable publication claims in their durable documents. `AddBatchSupport`

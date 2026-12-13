@@ -57,11 +57,11 @@ updates:
 | Current state  | Allowed next states                                                          |
 | -------------- | ---------------------------------------------------------------------------- |
 | No state       | `Pending`, `Received`                                                        |
-| `Pending`      | `Received`, `Revoked`                                                        |
-| `Received`     | `Started`, `Revoked`                                                         |
+| `Pending`      | `Received`, `Revoked`, `Rejected`                                            |
+| `Received`     | `Started`, `Revoked`, `Rejected`                                             |
 | `Started`      | `Success`, `Failure`, `Retry`, `Revoked`, `Rejected`, `Requeued`, `Progress` |
 | `Retry`        | `Received`, `Failure`, `Revoked`, `Rejected`                                 |
-| `Requeued`     | `Received`, `Revoked`                                                        |
+| `Requeued`     | `Received`, `Revoked`, `Rejected`                                            |
 | `Progress`     | `Progress`, `Success`, `Failure`, `Revoked`, `Rejected`                      |
 | Terminal state | No different state                                                           |
 
@@ -80,6 +80,18 @@ stack trace. `MaxExceptionMessageLength` caps each message, and
 at most five exceptions. `DeadLetterOptions.IncludeStackTrace` separately
 controls stack traces in dead-letter records and defaults to `false`.
 
+## Output retention
+
+`Signature.StoreResult` defaults to `true`. With `false`, a successful task still
+records its status and publication checkpoints. The result backend, inbox,
+success signal and post-run signal omit the output. This setting does not remove
+task inputs, progress reports or failure details. Canvas rejects the setting on
+intermediate chain steps and signatures with a success link before publishing
+the workflow. Those continuations need the output to recover after a restart.
+
+Upgrade workers before relying on output suppression. Earlier workers ignore
+the new optional message field.
+
 ## Queued signals
 
 When using `UseQueuedSignalDispatch`, built-in signals write stable names such
@@ -87,6 +99,13 @@ as `task-success`. Set `SignalTypeRegistry.WriteLegacyTypeNames = true` on the
 registry registered as a singleton while older consumers share the queue, then
 turn it off after upgrading those consumers. Current consumers can read legacy
 names for built-in and explicitly registered signal types.
+
+Failure and retry signals use a versioned error record. The built-in worker
+applies its result redaction policy before queueing. The record carries at most
+1,024 message characters and omits stack traces, inner exceptions and runtime
+metadata. Consumers receive a `TaskExecutionException` and also accept the
+message field from older error records. Inline handlers receive the original
+exception on the first attempt. Recovery uses the recorded diagnostic message.
 
 Register the same stable name and serializer metadata for a custom signal in
 each producer and consumer before they start.
