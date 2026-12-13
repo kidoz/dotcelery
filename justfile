@@ -107,6 +107,6 @@ bench-memory FRAMEWORK="net11.0":
 bench-quick FRAMEWORK="net11.0":
     dotnet run --project benchmarks/DotCelery.Benchmarks --framework {{FRAMEWORK}} -c Release -- --job short
 
-# Verify dashboard formatting, status labels, HTTP handling, and request races (Node.js 24.3+)
+# Verify dashboard formatting, status labels, HTTP handling, and request races (Node.js 26+)
 test-dashboard-ui:
     node --test eng/dashboard-ui.test.cjs

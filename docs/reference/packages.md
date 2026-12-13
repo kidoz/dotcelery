@@ -54,7 +54,7 @@ does not mean every optional feature has been registered.
 
 - Build the solution with the .NET 11 SDK. Install the .NET 10 and ASP.NET Core
   10 runtimes to run the .NET 10 tests and package smoke checks. Source builds
-  including the dashboard need Node.js 24.3 or later to generate embedded assets.
+  including the dashboard need Node.js 26 or later to generate embedded assets.
 - Applications consuming the compiled dashboard package do not need Node.js.
 - Container integration tests require Docker.
 - Native AOT verification covers Abstractions, Core, Client, Worker, and the
@@ -63,4 +63,3 @@ does not mean every optional feature has been registered.
 
 The package inventory is [eng/packages.txt](../../eng/packages.txt). Each project
 under [src/](../../src) owns its package dependencies and public API baselines.
-See the [roadmap](../../ROADMAP.md) for planned providers.

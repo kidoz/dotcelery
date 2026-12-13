@@ -4,7 +4,7 @@
 
 Add the dashboard to an ASP.NET Core host that already has DotCelery services and
 an application authentication scheme configured. Install or reference
-`DotCelery.Dashboard`. Building its source requires Node.js 24.3 or later;
+`DotCelery.Dashboard`. Building its source requires Node.js 26 or later;
 consuming the compiled NuGet package does not.
 
 ## Register one prefix and an authorization policy

@@ -7,7 +7,7 @@ REST API response.
 
 ## Before you begin
 
-Use a DotCelery checkout with the .NET 11 SDK and Node.js 24.3 or later. The demo
+Use a DotCelery checkout with the .NET 11 SDK and Node.js 26 or later. The demo
 uses in-memory services and generates its own traffic. Keep port 5080 available.
 
 ## 1. Start the demo

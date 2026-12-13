@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Building the dashboard from source now requires Node.js 26 or later. The NuGet package still includes the built dashboard and runs without Node.js.
+
 ## [1.3.0] - 2026-11-18
 
 ### Added

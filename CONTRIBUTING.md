@@ -31,7 +31,7 @@ Thank you for your interest in contributing to DotCelery! This document provides
 
 - [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) to build both target frameworks
 - [.NET 10 and ASP.NET Core 10 runtimes](https://dotnet.microsoft.com/download/dotnet/10.0) to execute the .NET 10 tests
-- [Node.js 24.3 or later](https://nodejs.org/) (builds the embedded dashboard)
+- [Node.js 26 or later](https://nodejs.org/) (builds the embedded dashboard)
 - [Docker](https://www.docker.com/) (for integration tests)
 - IDE: Visual Studio 2026, JetBrains Rider, or VS Code with C# Dev Kit
 - Optional: [just](https://github.com/casey/just) for the shortcuts in the `justfile`

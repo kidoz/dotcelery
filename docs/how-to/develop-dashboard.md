@@ -2,7 +2,7 @@
 
 [How-to guides](README.md) / Develop the dashboard
 
-Use a DotCelery checkout with the .NET 11 SDK and Node.js 24.3 or later. Run the
+Use a DotCelery checkout with the .NET 11 SDK and Node.js 26 or later. Run the
 commands below from the repository root.
 
 ## Restore the frontend tools
