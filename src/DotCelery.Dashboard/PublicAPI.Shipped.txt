@@ -3,6 +3,8 @@ DotCelery.Dashboard.Controllers.DashboardApiController
 DotCelery.Dashboard.Controllers.DashboardApiController.BulkRetry(DotCelery.Dashboard.Models.BulkRetryRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<DotCelery.Dashboard.Models.BulkOperationResponse!>!>!
 DotCelery.Dashboard.Controllers.DashboardApiController.BulkRevoke(DotCelery.Dashboard.Models.BulkRevokeRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<DotCelery.Dashboard.Models.BulkOperationResponse!>!>!
 DotCelery.Dashboard.Controllers.DashboardApiController.DashboardApiController(DotCelery.Core.Dashboard.IDashboardDataProvider! dataProvider, Microsoft.Extensions.Options.IOptions<DotCelery.Dashboard.DashboardOptions!>! options, DotCelery.Core.Abstractions.IRevocationStore? revocationStore = null, DotCelery.Core.Abstractions.IDelayedMessageStore? delayedMessageStore = null, DotCelery.Core.Abstractions.IHistoricalDataStore? historicalDataStore = null, DotCelery.Core.Abstractions.IDeadLetterStore? deadLetterStore = null) -> void
+DotCelery.Dashboard.Controllers.DashboardApiController.DashboardApiController(DotCelery.Dashboard.Services.TaskRecordStore! taskRecords, DotCelery.Core.Dashboard.IDashboardDataProvider! dataProvider, Microsoft.Extensions.Options.IOptions<DotCelery.Dashboard.DashboardOptions!>! options, DotCelery.Core.Abstractions.IRevocationStore? revocationStore = null, DotCelery.Core.Abstractions.IDelayedMessageStore? delayedMessageStore = null, DotCelery.Core.Abstractions.IHistoricalDataStore? historicalDataStore = null, DotCelery.Core.Abstractions.IDeadLetterStore? deadLetterStore = null) -> void
+DotCelery.Dashboard.Controllers.DashboardApiController.GetCapabilities() -> Microsoft.AspNetCore.Mvc.ActionResult!
 DotCelery.Dashboard.Controllers.DashboardApiController.GetHistoricalMetrics(System.DateTimeOffset? from, System.DateTimeOffset? until, DotCelery.Core.Dashboard.MetricsGranularity granularity = DotCelery.Core.Dashboard.MetricsGranularity.Hour, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<DotCelery.Core.Dashboard.AggregatedMetrics!>!>!
 DotCelery.Dashboard.Controllers.DashboardApiController.GetMetrics(int? windowMinutes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<DotCelery.Core.Dashboard.DashboardMetrics!>!>!
 DotCelery.Dashboard.Controllers.DashboardApiController.GetMetricsByTask(System.DateTimeOffset? from, System.DateTimeOffset? until, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<System.Collections.Generic.IReadOnlyDictionary<string!, DotCelery.Core.Dashboard.TaskMetricsSummary!>!>!>!
@@ -13,8 +15,10 @@ DotCelery.Dashboard.Controllers.DashboardApiController.GetTaskNames(System.Threa
 DotCelery.Dashboard.Controllers.DashboardApiController.GetTasks(string? state, string? taskName, int page = 1, int pageSize = 50, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<DotCelery.Dashboard.Controllers.TaskListResponse!>!>!
 DotCelery.Dashboard.Controllers.DashboardApiController.GetTimeSeries(System.DateTimeOffset? from, System.DateTimeOffset? until, DotCelery.Core.Dashboard.MetricsGranularity granularity = DotCelery.Core.Dashboard.MetricsGranularity.Hour, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<System.Collections.Generic.IReadOnlyList<DotCelery.Core.Dashboard.MetricsDataPoint!>!>!>!
 DotCelery.Dashboard.Controllers.DashboardApiController.GetWorkers(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<System.Collections.Generic.IReadOnlyList<DotCelery.Core.Dashboard.WorkerInfo!>!>!>!
+DotCelery.Dashboard.Controllers.DashboardApiController.PreviewActions(DotCelery.Dashboard.Models.BulkRetryRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult!>!
 DotCelery.Dashboard.Controllers.DashboardApiController.PreviewFilter(DotCelery.Dashboard.Models.TaskFilter! filter, int page = 1, int pageSize = 50, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<DotCelery.Dashboard.Controllers.FilterPreviewResponse!>!>!
 DotCelery.Dashboard.Controllers.DashboardApiController.RevokeTask(string! taskId, DotCelery.Dashboard.Controllers.RevokeTaskRequest? request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult!>!
+DotCelery.Dashboard.Controllers.DashboardApiController.SearchTasks(DotCelery.Dashboard.Models.TaskSearchRequest! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.ActionResult<DotCelery.Dashboard.Controllers.TaskListResponse!>!>!
 DotCelery.Dashboard.Controllers.DashboardOverviewResponse
 DotCelery.Dashboard.Controllers.DashboardOverviewResponse.<Clone>$() -> DotCelery.Dashboard.Controllers.DashboardOverviewResponse!
 DotCelery.Dashboard.Controllers.DashboardOverviewResponse.ActiveWorkers.get -> int
@@ -43,6 +47,8 @@ DotCelery.Dashboard.Controllers.FilterPreviewResponse.PageSize.get -> int
 DotCelery.Dashboard.Controllers.FilterPreviewResponse.PageSize.init -> void
 DotCelery.Dashboard.Controllers.FilterPreviewResponse.Tasks.get -> System.Collections.Generic.IReadOnlyList<DotCelery.Core.Dashboard.TaskSummary!>!
 DotCelery.Dashboard.Controllers.FilterPreviewResponse.Tasks.init -> void
+DotCelery.Dashboard.Controllers.FilterPreviewResponse.Truncated.get -> bool
+DotCelery.Dashboard.Controllers.FilterPreviewResponse.Truncated.init -> void
 DotCelery.Dashboard.Controllers.RevokeTaskRequest
 DotCelery.Dashboard.Controllers.RevokeTaskRequest.<Clone>$() -> DotCelery.Dashboard.Controllers.RevokeTaskRequest!
 DotCelery.Dashboard.Controllers.RevokeTaskRequest.Equals(DotCelery.Dashboard.Controllers.RevokeTaskRequest? other) -> bool
@@ -63,13 +69,19 @@ DotCelery.Dashboard.Controllers.TaskListResponse.PageSize.init -> void
 DotCelery.Dashboard.Controllers.TaskListResponse.TaskListResponse() -> void
 DotCelery.Dashboard.Controllers.TaskListResponse.Tasks.get -> System.Collections.Generic.IReadOnlyList<DotCelery.Core.Dashboard.TaskSummary!>!
 DotCelery.Dashboard.Controllers.TaskListResponse.Tasks.init -> void
+DotCelery.Dashboard.Controllers.TaskListResponse.Truncated.get -> bool
+DotCelery.Dashboard.Controllers.TaskListResponse.Truncated.init -> void
 DotCelery.Dashboard.DashboardOptions
 DotCelery.Dashboard.DashboardOptions.AllowedOrigins.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
 DotCelery.Dashboard.DashboardOptions.AllowedOrigins.set -> void
+DotCelery.Dashboard.DashboardOptions.AllowFraming.get -> bool
+DotCelery.Dashboard.DashboardOptions.AllowFraming.set -> void
 DotCelery.Dashboard.DashboardOptions.AllowTaskOperations.get -> bool
 DotCelery.Dashboard.DashboardOptions.AllowTaskOperations.set -> void
 DotCelery.Dashboard.DashboardOptions.AuthorizationCallback.get -> System.Func<Microsoft.AspNetCore.Http.HttpContext!, System.Threading.Tasks.Task<bool>!>?
 DotCelery.Dashboard.DashboardOptions.AuthorizationCallback.set -> void
+DotCelery.Dashboard.DashboardOptions.ContentSecurityPolicy.get -> string!
+DotCelery.Dashboard.DashboardOptions.ContentSecurityPolicy.set -> void
 DotCelery.Dashboard.DashboardOptions.DashboardOptions() -> void
 DotCelery.Dashboard.DashboardOptions.EnableRealTimeUpdates.get -> bool
 DotCelery.Dashboard.DashboardOptions.EnableRealTimeUpdates.set -> void
@@ -79,6 +91,8 @@ DotCelery.Dashboard.DashboardOptions.MaxBulkOperationSize.get -> int
 DotCelery.Dashboard.DashboardOptions.MaxBulkOperationSize.set -> void
 DotCelery.Dashboard.DashboardOptions.MaxExceptionMessageLength.get -> int
 DotCelery.Dashboard.DashboardOptions.MaxExceptionMessageLength.set -> void
+DotCelery.Dashboard.DashboardOptions.MaxFilterScan.get -> int
+DotCelery.Dashboard.DashboardOptions.MaxFilterScan.set -> void
 DotCelery.Dashboard.DashboardOptions.MetricsSnapshotInterval.get -> System.TimeSpan
 DotCelery.Dashboard.DashboardOptions.MetricsSnapshotInterval.set -> void
 DotCelery.Dashboard.DashboardOptions.MetricsWindow.get -> System.TimeSpan
@@ -95,6 +109,8 @@ DotCelery.Dashboard.DashboardOptions.RequireAuthorization.get -> bool
 DotCelery.Dashboard.DashboardOptions.RequireAuthorization.set -> void
 DotCelery.Dashboard.DashboardOptions.TaskRecordRetention.get -> System.TimeSpan
 DotCelery.Dashboard.DashboardOptions.TaskRecordRetention.set -> void
+DotCelery.Dashboard.DashboardOptions.TenantIdClaimType.get -> string!
+DotCelery.Dashboard.DashboardOptions.TenantIdClaimType.set -> void
 DotCelery.Dashboard.DashboardOptions.Title.get -> string!
 DotCelery.Dashboard.DashboardOptions.Title.set -> void
 DotCelery.Dashboard.DashboardOptions.VerifyRequestOrigin.get -> bool
@@ -167,6 +183,30 @@ DotCelery.Dashboard.Models.TaskFilter.State.init -> void
 DotCelery.Dashboard.Models.TaskFilter.TaskFilter() -> void
 DotCelery.Dashboard.Models.TaskFilter.TaskNamePattern.get -> string?
 DotCelery.Dashboard.Models.TaskFilter.TaskNamePattern.init -> void
+DotCelery.Dashboard.Models.TaskSearchRequest
+DotCelery.Dashboard.Models.TaskSearchRequest.<Clone>$() -> DotCelery.Dashboard.Models.TaskSearchRequest!
+DotCelery.Dashboard.Models.TaskSearchRequest.Equals(DotCelery.Dashboard.Models.TaskSearchRequest? other) -> bool
+DotCelery.Dashboard.Models.TaskSearchRequest.From.get -> System.DateTimeOffset?
+DotCelery.Dashboard.Models.TaskSearchRequest.From.init -> void
+DotCelery.Dashboard.Models.TaskSearchRequest.OldestFirst.get -> bool
+DotCelery.Dashboard.Models.TaskSearchRequest.OldestFirst.init -> void
+DotCelery.Dashboard.Models.TaskSearchRequest.Page.get -> int
+DotCelery.Dashboard.Models.TaskSearchRequest.Page.init -> void
+DotCelery.Dashboard.Models.TaskSearchRequest.PageSize.get -> int
+DotCelery.Dashboard.Models.TaskSearchRequest.PageSize.init -> void
+DotCelery.Dashboard.Models.TaskSearchRequest.Queue.get -> string?
+DotCelery.Dashboard.Models.TaskSearchRequest.Queue.init -> void
+DotCelery.Dashboard.Models.TaskSearchRequest.Search.get -> string?
+DotCelery.Dashboard.Models.TaskSearchRequest.Search.init -> void
+DotCelery.Dashboard.Models.TaskSearchRequest.State.get -> DotCelery.Core.Models.TaskState?
+DotCelery.Dashboard.Models.TaskSearchRequest.State.init -> void
+DotCelery.Dashboard.Models.TaskSearchRequest.TaskName.get -> string?
+DotCelery.Dashboard.Models.TaskSearchRequest.TaskName.init -> void
+DotCelery.Dashboard.Models.TaskSearchRequest.TaskSearchRequest() -> void
+DotCelery.Dashboard.Models.TaskSearchRequest.Until.get -> System.DateTimeOffset?
+DotCelery.Dashboard.Models.TaskSearchRequest.Until.init -> void
+DotCelery.Dashboard.Models.TaskSearchRequest.Worker.get -> string?
+DotCelery.Dashboard.Models.TaskSearchRequest.Worker.init -> void
 DotCelery.Dashboard.Services.DashboardDataService
 DotCelery.Dashboard.Services.DashboardDataService.DashboardDataService(DotCelery.Core.Abstractions.IResultBackend! resultBackend, DotCelery.Core.Abstractions.IMessageBroker! broker, Microsoft.Extensions.Options.IOptions<DotCelery.Dashboard.DashboardOptions!>! options, Microsoft.Extensions.Logging.ILogger<DotCelery.Dashboard.Services.DashboardDataService!>! logger, DotCelery.Core.Dashboard.IWorkerRegistry? workerRegistry = null, DotCelery.Dashboard.Services.ITaskSummaryProvider? taskSummaries = null, DotCelery.Dashboard.Services.IQueueStatsProvider? queueStats = null, DotCelery.Dashboard.Services.IMetricsProvider? metrics = null) -> void
 DotCelery.Dashboard.Services.DashboardDataService.GetMetricsAsync(System.TimeSpan window, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Dashboard.DashboardMetrics!>
@@ -188,6 +228,7 @@ DotCelery.Dashboard.Services.DashboardQueueStatsProvider.GetAllQueueStatsAsync(S
 DotCelery.Dashboard.Services.DashboardQueueStatsProvider.GetQueueStatsAsync(string! queueName, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Dashboard.QueueStats?>
 DotCelery.Dashboard.Services.DashboardTaskSignalHandler
 DotCelery.Dashboard.Services.DashboardTaskSignalHandler.DashboardTaskSignalHandler(DotCelery.Dashboard.Services.TaskRecordStore! records, Microsoft.Extensions.Options.IOptions<DotCelery.Dashboard.DashboardOptions!>! options, Microsoft.Extensions.Logging.ILogger<DotCelery.Dashboard.Services.DashboardTaskSignalHandler!>! logger, DotCelery.Dashboard.Hubs.DashboardNotificationService? notifications = null, DotCelery.Dashboard.Services.TaskMetricsStore? taskMetrics = null) -> void
+DotCelery.Dashboard.Services.DashboardTaskSignalHandler.HandleAsync(DotCelery.Core.Signals.AfterTaskPublishSignal! signal, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Dashboard.Services.DashboardTaskSignalHandler.HandleAsync(DotCelery.Core.Signals.TaskFailureSignal! signal, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Dashboard.Services.DashboardTaskSignalHandler.HandleAsync(DotCelery.Core.Signals.TaskPostRunSignal! signal, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Dashboard.Services.DashboardTaskSignalHandler.HandleAsync(DotCelery.Core.Signals.TaskPreRunSignal! signal, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
@@ -279,6 +320,9 @@ override DotCelery.Dashboard.Models.BulkRevokeRequest.ToString() -> string!
 override DotCelery.Dashboard.Models.TaskFilter.Equals(object? obj) -> bool
 override DotCelery.Dashboard.Models.TaskFilter.GetHashCode() -> int
 override DotCelery.Dashboard.Models.TaskFilter.ToString() -> string!
+override DotCelery.Dashboard.Models.TaskSearchRequest.Equals(object? obj) -> bool
+override DotCelery.Dashboard.Models.TaskSearchRequest.GetHashCode() -> int
+override DotCelery.Dashboard.Models.TaskSearchRequest.ToString() -> string!
 override DotCelery.Dashboard.Services.TaskTotals.Equals(object? obj) -> bool
 override DotCelery.Dashboard.Services.TaskTotals.GetHashCode() -> int
 override DotCelery.Dashboard.Services.TaskTotals.ToString() -> string!
@@ -292,8 +336,11 @@ static DotCelery.Dashboard.Controllers.TaskListResponse.operator !=(DotCelery.Da
 static DotCelery.Dashboard.Controllers.TaskListResponse.operator ==(DotCelery.Dashboard.Controllers.TaskListResponse? left, DotCelery.Dashboard.Controllers.TaskListResponse? right) -> bool
 static DotCelery.Dashboard.Extensions.DashboardExtensions.AddDotCeleryDashboard(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<DotCelery.Dashboard.DashboardOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static DotCelery.Dashboard.Extensions.DashboardExtensions.AddDotCeleryDashboard<TWorkerRegistry>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<DotCelery.Dashboard.DashboardOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static DotCelery.Dashboard.Extensions.DashboardExtensions.MapDotCeleryDashboard(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
 static DotCelery.Dashboard.Extensions.DashboardExtensions.MapDotCeleryDashboard(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! pathPrefix = "/celery") -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
+static DotCelery.Dashboard.Extensions.DashboardExtensions.MapDotCeleryDashboardHub(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Builder.HubEndpointConventionBuilder!
 static DotCelery.Dashboard.Extensions.DashboardExtensions.MapDotCeleryDashboardHub(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! pathPrefix = "/celery") -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
+static DotCelery.Dashboard.Extensions.DashboardExtensions.UseDotCeleryDashboard(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
 static DotCelery.Dashboard.Extensions.DashboardExtensions.UseDotCeleryDashboard(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app, System.Action<DotCelery.Dashboard.DashboardOptions!>? configure = null) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
 static DotCelery.Dashboard.Models.BulkOperationResponse.operator !=(DotCelery.Dashboard.Models.BulkOperationResponse? left, DotCelery.Dashboard.Models.BulkOperationResponse? right) -> bool
 static DotCelery.Dashboard.Models.BulkOperationResponse.operator ==(DotCelery.Dashboard.Models.BulkOperationResponse? left, DotCelery.Dashboard.Models.BulkOperationResponse? right) -> bool
@@ -303,5 +350,7 @@ static DotCelery.Dashboard.Models.BulkRevokeRequest.operator !=(DotCelery.Dashbo
 static DotCelery.Dashboard.Models.BulkRevokeRequest.operator ==(DotCelery.Dashboard.Models.BulkRevokeRequest? left, DotCelery.Dashboard.Models.BulkRevokeRequest? right) -> bool
 static DotCelery.Dashboard.Models.TaskFilter.operator !=(DotCelery.Dashboard.Models.TaskFilter? left, DotCelery.Dashboard.Models.TaskFilter? right) -> bool
 static DotCelery.Dashboard.Models.TaskFilter.operator ==(DotCelery.Dashboard.Models.TaskFilter? left, DotCelery.Dashboard.Models.TaskFilter? right) -> bool
+static DotCelery.Dashboard.Models.TaskSearchRequest.operator !=(DotCelery.Dashboard.Models.TaskSearchRequest? left, DotCelery.Dashboard.Models.TaskSearchRequest? right) -> bool
+static DotCelery.Dashboard.Models.TaskSearchRequest.operator ==(DotCelery.Dashboard.Models.TaskSearchRequest? left, DotCelery.Dashboard.Models.TaskSearchRequest? right) -> bool
 static DotCelery.Dashboard.Services.TaskTotals.operator !=(DotCelery.Dashboard.Services.TaskTotals? left, DotCelery.Dashboard.Services.TaskTotals? right) -> bool
 static DotCelery.Dashboard.Services.TaskTotals.operator ==(DotCelery.Dashboard.Services.TaskTotals? left, DotCelery.Dashboard.Services.TaskTotals? right) -> bool

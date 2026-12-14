@@ -38,6 +38,7 @@ DotCelery.Client.CeleryClient
 DotCelery.Client.CeleryClient.CancelScheduledAsync(string! taskId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
 DotCelery.Client.CeleryClient.CeleryClient(DotCelery.Core.Abstractions.IMessageBroker! broker, DotCelery.Core.Abstractions.IResultBackend! backend, DotCelery.Core.Abstractions.IMessageSerializer! serializer, Microsoft.Extensions.Options.IOptions<DotCelery.Client.CeleryClientOptions!>! options, Microsoft.Extensions.Logging.ILogger<DotCelery.Client.CeleryClient!>! logger, DotCelery.Core.Abstractions.IRevocationStore? revocationStore = null, DotCelery.Core.Signals.ITaskSignalDispatcher? signalDispatcher = null, DotCelery.Core.Routing.ITaskRouter? taskRouter = null, DotCelery.Core.Abstractions.IDelayedMessageStore? delayedMessageStore = null, DotCelery.Core.MultiTenancy.ITenantRouter? tenantRouter = null) -> void
 DotCelery.Client.CeleryClient.GetResultAsync(string! taskId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Models.TaskResult?>
+DotCelery.Client.CeleryClient.GetStateAsync(string! taskId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Models.TaskState?>
 DotCelery.Client.CeleryClient.IsRevokedAsync(string! taskId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
 DotCelery.Client.CeleryClient.RevokeAsync(string! taskId, DotCelery.Core.Models.RevokeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Client.CeleryClient.RevokeAsync(System.Collections.Generic.IEnumerable<string!>! taskIds, DotCelery.Core.Models.RevokeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
@@ -56,6 +57,7 @@ DotCelery.Client.Extensions.ClientServiceCollectionExtensions
 DotCelery.Client.ICeleryClient
 DotCelery.Client.ICeleryClient.CancelScheduledAsync(string! taskId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
 DotCelery.Client.ICeleryClient.GetResultAsync(string! taskId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Models.TaskResult?>
+DotCelery.Client.ICeleryClient.GetStateAsync(string! taskId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Models.TaskState?>
 DotCelery.Client.ICeleryClient.IsRevokedAsync(string! taskId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
 DotCelery.Client.ICeleryClient.RevokeAsync(string! taskId, DotCelery.Core.Models.RevokeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Client.ICeleryClient.RevokeAsync(System.Collections.Generic.IEnumerable<string!>! taskIds, DotCelery.Core.Models.RevokeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
@@ -89,6 +91,9 @@ DotCelery.Client.SendOptions.TaskId.init -> void
 DotCelery.Client.SendOptions.TenantId.get -> string?
 DotCelery.Client.SendOptions.TenantId.init -> void
 DotCelery.Client.SendOptions.Validate() -> void
+DotCelery.Client.TaskSubmissionException
+DotCelery.Client.TaskSubmissionException.TaskId.get -> string!
+DotCelery.Client.TaskSubmissionException.TaskSubmissionException(string! taskId, System.Exception! innerException) -> void
 override DotCelery.Client.SendOptions.Equals(object? obj) -> bool
 override DotCelery.Client.SendOptions.GetHashCode() -> int
 override DotCelery.Client.SendOptions.ToString() -> string!

@@ -6,6 +6,8 @@ const DotCelery.Core.Storage.StorageGuard.MaxKeyLength = 512 -> int
 const DotCelery.Core.Storage.StorageGuard.MaxNameLength = 128 -> int
 DotCelery.Core.Abstractions.BrokerMessage
 DotCelery.Core.Abstractions.BrokerMessage.BrokerMessage() -> void
+DotCelery.Core.Abstractions.BrokerMessage.ClaimLost.get -> System.Threading.CancellationToken
+DotCelery.Core.Abstractions.BrokerMessage.ClaimLost.init -> void
 DotCelery.Core.Abstractions.BrokerMessage.DeliveryTag.get -> object!
 DotCelery.Core.Abstractions.BrokerMessage.DeliveryTag.init -> void
 DotCelery.Core.Abstractions.BrokerMessage.Message.get -> DotCelery.Core.Models.TaskMessage!
@@ -82,6 +84,9 @@ DotCelery.Core.Abstractions.IHistoricalDataStore.GetMetricsByTaskNameAsync(Syste
 DotCelery.Core.Abstractions.IHistoricalDataStore.GetSnapshotCountAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<long>
 DotCelery.Core.Abstractions.IHistoricalDataStore.GetTimeSeriesAsync(System.DateTimeOffset from, System.DateTimeOffset until, DotCelery.Core.Dashboard.MetricsGranularity granularity = DotCelery.Core.Dashboard.MetricsGranularity.Hour, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<DotCelery.Core.Dashboard.MetricsDataPoint!>!
 DotCelery.Core.Abstractions.IHistoricalDataStore.RecordMetricsAsync(DotCelery.Core.Dashboard.MetricsSnapshot! snapshot, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+DotCelery.Core.Abstractions.IInboxOutcomeStore
+DotCelery.Core.Abstractions.IInboxOutcomeStore.GetOutcomeAsync(string! taskId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Models.TaskResult?>
+DotCelery.Core.Abstractions.IInboxOutcomeStore.StoreOutcomeAsync(DotCelery.Core.Models.TaskResult! result, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Core.Abstractions.IInboxStore
 DotCelery.Core.Abstractions.IInboxStore.CleanupAsync(System.TimeSpan olderThan, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<long>
 DotCelery.Core.Abstractions.IInboxStore.GetCountAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<long>
@@ -180,6 +185,8 @@ DotCelery.Core.Abstractions.ITaskInvoker.InvokeAsync(object! task, object? input
 DotCelery.Core.Abstractions.MessageBrokerCapabilities
 DotCelery.Core.Abstractions.MessageBrokerCapabilities.<Clone>$() -> DotCelery.Core.Abstractions.MessageBrokerCapabilities!
 DotCelery.Core.Abstractions.MessageBrokerCapabilities.Equals(DotCelery.Core.Abstractions.MessageBrokerCapabilities? other) -> bool
+DotCelery.Core.Abstractions.MessageBrokerCapabilities.HoldsRequeuedMessagesUntilEta.get -> bool
+DotCelery.Core.Abstractions.MessageBrokerCapabilities.HoldsRequeuedMessagesUntilEta.init -> void
 DotCelery.Core.Abstractions.MessageBrokerCapabilities.MaxMessageSizeBytes.get -> int?
 DotCelery.Core.Abstractions.MessageBrokerCapabilities.MaxMessageSizeBytes.init -> void
 DotCelery.Core.Abstractions.MessageBrokerCapabilities.MessageBrokerCapabilities() -> void
@@ -189,6 +196,8 @@ DotCelery.Core.Abstractions.MessageBrokerCapabilities.Priority.get -> bool
 DotCelery.Core.Abstractions.MessageBrokerCapabilities.Priority.init -> void
 DotCelery.Core.Abstractions.MessageBrokerCapabilities.RedeliveryOnConsumerStop.get -> bool
 DotCelery.Core.Abstractions.MessageBrokerCapabilities.RedeliveryOnConsumerStop.init -> void
+DotCelery.Core.Abstractions.MessageBrokerCapabilities.RejectsStaleSettlements.get -> bool
+DotCelery.Core.Abstractions.MessageBrokerCapabilities.RejectsStaleSettlements.init -> void
 DotCelery.Core.Abstractions.QueueMetricsData
 DotCelery.Core.Abstractions.QueueMetricsData.<Clone>$() -> DotCelery.Core.Abstractions.QueueMetricsData!
 DotCelery.Core.Abstractions.QueueMetricsData.AverageDuration.get -> System.TimeSpan?
@@ -266,6 +275,25 @@ DotCelery.Core.Attributes.RateLimitAttribute.ResourceKey.get -> string?
 DotCelery.Core.Attributes.RateLimitAttribute.ResourceKey.init -> void
 DotCelery.Core.Attributes.RateLimitAttribute.ToPolicy() -> DotCelery.Core.RateLimiting.RateLimitPolicy!
 DotCelery.Core.Attributes.RateLimitAttribute.WindowSeconds.get -> double
+DotCelery.Core.Attributes.RetryAttribute
+DotCelery.Core.Attributes.RetryAttribute.BackoffMultiplier.get -> double
+DotCelery.Core.Attributes.RetryAttribute.BackoffMultiplier.init -> void
+DotCelery.Core.Attributes.RetryAttribute.DontRetryFor.get -> System.Type![]?
+DotCelery.Core.Attributes.RetryAttribute.DontRetryFor.init -> void
+DotCelery.Core.Attributes.RetryAttribute.InitialDelaySeconds.get -> double
+DotCelery.Core.Attributes.RetryAttribute.InitialDelaySeconds.init -> void
+DotCelery.Core.Attributes.RetryAttribute.Jitter.get -> bool
+DotCelery.Core.Attributes.RetryAttribute.Jitter.init -> void
+DotCelery.Core.Attributes.RetryAttribute.MaxDelaySeconds.get -> double
+DotCelery.Core.Attributes.RetryAttribute.MaxDelaySeconds.init -> void
+DotCelery.Core.Attributes.RetryAttribute.MaxRetries.get -> int
+DotCelery.Core.Attributes.RetryAttribute.MaxRetries.init -> void
+DotCelery.Core.Attributes.RetryAttribute.RetryAttribute() -> void
+DotCelery.Core.Attributes.RetryAttribute.RetryFor.get -> System.Type![]?
+DotCelery.Core.Attributes.RetryAttribute.RetryFor.init -> void
+DotCelery.Core.Attributes.RetryAttribute.Strategy.get -> DotCelery.Core.Resilience.BackoffStrategy
+DotCelery.Core.Attributes.RetryAttribute.Strategy.init -> void
+DotCelery.Core.Attributes.RetryAttribute.ToPolicy() -> DotCelery.Core.Resilience.RetryPolicy!
 DotCelery.Core.Attributes.TimeLimitAttribute
 DotCelery.Core.Attributes.TimeLimitAttribute.HardLimitSeconds.get -> int
 DotCelery.Core.Attributes.TimeLimitAttribute.HardLimitSeconds.set -> void
@@ -280,6 +308,8 @@ DotCelery.Core.Batches.Batch.Callback.get -> DotCelery.Core.Batches.BatchCallbac
 DotCelery.Core.Batches.Batch.Callback.init -> void
 DotCelery.Core.Batches.Batch.CallbackDispatchedAt.get -> System.DateTimeOffset?
 DotCelery.Core.Batches.Batch.CallbackDispatchedAt.init -> void
+DotCelery.Core.Batches.Batch.CallbackPublished.get -> bool
+DotCelery.Core.Batches.Batch.CallbackPublished.init -> void
 DotCelery.Core.Batches.Batch.CompletedAt.get -> System.DateTimeOffset?
 DotCelery.Core.Batches.Batch.CompletedAt.init -> void
 DotCelery.Core.Batches.Batch.CompletedCount.get -> int
@@ -319,6 +349,8 @@ DotCelery.Core.Batches.BatchCallback.Priority.get -> int?
 DotCelery.Core.Batches.BatchCallback.Priority.init -> void
 DotCelery.Core.Batches.BatchCallback.Queue.get -> string!
 DotCelery.Core.Batches.BatchCallback.Queue.init -> void
+DotCelery.Core.Batches.BatchCallback.StoreResult.get -> bool
+DotCelery.Core.Batches.BatchCallback.StoreResult.init -> void
 DotCelery.Core.Batches.BatchCallback.TaskId.get -> string?
 DotCelery.Core.Batches.BatchCallback.TaskId.init -> void
 DotCelery.Core.Batches.BatchCallback.TaskName.get -> string!
@@ -332,10 +364,12 @@ DotCelery.Core.Batches.BatchState.PartiallyCompleted = 5 -> DotCelery.Core.Batch
 DotCelery.Core.Batches.BatchState.Pending = 1 -> DotCelery.Core.Batches.BatchState
 DotCelery.Core.Batches.BatchState.Processing = 2 -> DotCelery.Core.Batches.BatchState
 DotCelery.Core.Batches.IBatchStore
+DotCelery.Core.Batches.IBatchStore.CompleteCallbackAsync(DotCelery.Core.Batches.Batch! claim, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Core.Batches.IBatchStore.CreateAsync(DotCelery.Core.Batches.Batch! batch, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Core.Batches.IBatchStore.DeleteAsync(string! batchId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
 DotCelery.Core.Batches.IBatchStore.GetAsync(string! batchId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Batches.Batch?>
 DotCelery.Core.Batches.IBatchStore.GetBatchIdForTaskAsync(string! taskId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<string?>
+DotCelery.Core.Batches.IBatchStore.GetPendingCallbacksAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<DotCelery.Core.Batches.Batch!>!
 DotCelery.Core.Batches.IBatchStore.MarkTaskCompletedAsync(string! batchId, string! taskId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Batches.Batch?>
 DotCelery.Core.Batches.IBatchStore.MarkTaskFailedAsync(string! batchId, string! taskId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Batches.Batch?>
 DotCelery.Core.Batches.IBatchStore.ReleaseCallbackClaimAsync(string! batchId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
@@ -532,6 +566,10 @@ DotCelery.Core.Dashboard.HistoricalDataOptions.EnableAutoRetention.set -> void
 DotCelery.Core.Dashboard.HistoricalDataOptions.HistoricalDataOptions() -> void
 DotCelery.Core.Dashboard.HistoricalDataOptions.MaxDataPoints.get -> int
 DotCelery.Core.Dashboard.HistoricalDataOptions.MaxDataPoints.set -> void
+DotCelery.Core.Dashboard.HistoricalDataOptions.MaxQueryRange.get -> System.TimeSpan
+DotCelery.Core.Dashboard.HistoricalDataOptions.MaxQueryRange.set -> void
+DotCelery.Core.Dashboard.HistoricalDataOptions.MaxQuerySnapshots.get -> int
+DotCelery.Core.Dashboard.HistoricalDataOptions.MaxQuerySnapshots.set -> void
 DotCelery.Core.Dashboard.HistoricalDataOptions.RetentionPeriod.get -> System.TimeSpan
 DotCelery.Core.Dashboard.HistoricalDataOptions.RetentionPeriod.set -> void
 DotCelery.Core.Dashboard.HistoricalDataOptions.SnapshotInterval.get -> System.TimeSpan
@@ -973,6 +1011,8 @@ DotCelery.Core.Models.TaskMessage.RootId.get -> string?
 DotCelery.Core.Models.TaskMessage.RootId.init -> void
 DotCelery.Core.Models.TaskMessage.SchemaVersion.get -> int
 DotCelery.Core.Models.TaskMessage.SchemaVersion.init -> void
+DotCelery.Core.Models.TaskMessage.StoreResult.get -> bool
+DotCelery.Core.Models.TaskMessage.StoreResult.init -> void
 DotCelery.Core.Models.TaskMessage.Task.get -> string!
 DotCelery.Core.Models.TaskMessage.Task.init -> void
 DotCelery.Core.Models.TaskMessage.TaskMessage() -> void
@@ -980,8 +1020,11 @@ DotCelery.Core.Models.TaskMessage.TenantId.get -> string?
 DotCelery.Core.Models.TaskMessage.TenantId.init -> void
 DotCelery.Core.Models.TaskMessage.Timestamp.get -> System.DateTimeOffset
 DotCelery.Core.Models.TaskMessage.Timestamp.init -> void
+DotCelery.Core.Models.TaskMessageFactory
 DotCelery.Core.Models.TaskResult
 DotCelery.Core.Models.TaskResult.<Clone>$() -> DotCelery.Core.Models.TaskResult!
+DotCelery.Core.Models.TaskResult.ChainPublished.get -> bool
+DotCelery.Core.Models.TaskResult.ChainPublished.init -> void
 DotCelery.Core.Models.TaskResult.CompletedAt.get -> System.DateTimeOffset
 DotCelery.Core.Models.TaskResult.CompletedAt.init -> void
 DotCelery.Core.Models.TaskResult.ContentType.get -> string?
@@ -993,8 +1036,14 @@ DotCelery.Core.Models.TaskResult.Duration.init -> void
 DotCelery.Core.Models.TaskResult.Equals(DotCelery.Core.Models.TaskResult? other) -> bool
 DotCelery.Core.Models.TaskResult.Exception.get -> DotCelery.Core.Models.TaskExceptionInfo?
 DotCelery.Core.Models.TaskResult.Exception.init -> void
+DotCelery.Core.Models.TaskResult.FollowUpsPublished.get -> bool
+DotCelery.Core.Models.TaskResult.FollowUpsPublished.init -> void
+DotCelery.Core.Models.TaskResult.IsDuplicate.get -> bool
+DotCelery.Core.Models.TaskResult.IsDuplicate.init -> void
 DotCelery.Core.Models.TaskResult.Metadata.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 DotCelery.Core.Models.TaskResult.Metadata.init -> void
+DotCelery.Core.Models.TaskResult.PendingDelivery.get -> string?
+DotCelery.Core.Models.TaskResult.PendingDelivery.init -> void
 DotCelery.Core.Models.TaskResult.RequeueDelay.get -> System.TimeSpan?
 DotCelery.Core.Models.TaskResult.RequeueDelay.init -> void
 DotCelery.Core.Models.TaskResult.Result.get -> byte[]?
@@ -1003,11 +1052,15 @@ DotCelery.Core.Models.TaskResult.Retries.get -> int
 DotCelery.Core.Models.TaskResult.Retries.init -> void
 DotCelery.Core.Models.TaskResult.RetryAfter.get -> System.TimeSpan?
 DotCelery.Core.Models.TaskResult.RetryAfter.init -> void
+DotCelery.Core.Models.TaskResult.SignalsPublished.get -> bool
+DotCelery.Core.Models.TaskResult.SignalsPublished.init -> void
 DotCelery.Core.Models.TaskResult.State.get -> DotCelery.Core.Models.TaskState
 DotCelery.Core.Models.TaskResult.State.init -> void
 DotCelery.Core.Models.TaskResult.TaskId.get -> string!
 DotCelery.Core.Models.TaskResult.TaskId.init -> void
 DotCelery.Core.Models.TaskResult.TaskResult() -> void
+DotCelery.Core.Models.TaskResult.Terminated.get -> bool
+DotCelery.Core.Models.TaskResult.Terminated.init -> void
 DotCelery.Core.Models.TaskResult.Worker.get -> string?
 DotCelery.Core.Models.TaskResult.Worker.init -> void
 DotCelery.Core.Models.TaskState
@@ -1039,6 +1092,8 @@ DotCelery.Core.MultiTenancy.MultiTenancyOptions.Enabled.set -> void
 DotCelery.Core.MultiTenancy.MultiTenancyOptions.MultiTenancyOptions() -> void
 DotCelery.Core.MultiTenancy.MultiTenancyOptions.QueueStrategy.get -> DotCelery.Core.MultiTenancy.TenantQueueStrategy
 DotCelery.Core.MultiTenancy.MultiTenancyOptions.QueueStrategy.set -> void
+DotCelery.Core.MultiTenancy.MultiTenancyOptions.RequireAuthenticatedTenants.get -> bool
+DotCelery.Core.MultiTenancy.MultiTenancyOptions.RequireAuthenticatedTenants.set -> void
 DotCelery.Core.MultiTenancy.MultiTenancyOptions.Separator.get -> string!
 DotCelery.Core.MultiTenancy.MultiTenancyOptions.Separator.set -> void
 DotCelery.Core.MultiTenancy.MultiTenancyOptions.TenantIdHeader.get -> string!
@@ -1164,6 +1219,9 @@ DotCelery.Core.RateLimiting.RateLimitPolicy.ResourceKey.get -> string?
 DotCelery.Core.RateLimiting.RateLimitPolicy.ResourceKey.init -> void
 DotCelery.Core.RateLimiting.RateLimitPolicy.Window.get -> System.TimeSpan
 DotCelery.Core.RateLimiting.RateLimitPolicy.Window.init -> void
+DotCelery.Core.Resilience.BackoffStrategy
+DotCelery.Core.Resilience.BackoffStrategy.Constant = 0 -> DotCelery.Core.Resilience.BackoffStrategy
+DotCelery.Core.Resilience.BackoffStrategy.Exponential = 1 -> DotCelery.Core.Resilience.BackoffStrategy
 DotCelery.Core.Resilience.CircuitBreakerOpenException
 DotCelery.Core.Resilience.CircuitBreakerOpenException.CircuitBreakerOpenException() -> void
 DotCelery.Core.Resilience.CircuitBreakerOpenException.CircuitBreakerOpenException(string! circuitName) -> void
@@ -1207,6 +1265,29 @@ DotCelery.Core.Resilience.KillSwitchStateChangedEventArgs.Timestamp.get -> Syste
 DotCelery.Core.Resilience.KillSwitchStateChangedEventArgs.Timestamp.init -> void
 DotCelery.Core.Resilience.KillSwitchStateChangedEventArgs.TriggeringException.get -> System.Exception?
 DotCelery.Core.Resilience.KillSwitchStateChangedEventArgs.TriggeringException.init -> void
+DotCelery.Core.Resilience.RetryPolicy
+DotCelery.Core.Resilience.RetryPolicy.<Clone>$() -> DotCelery.Core.Resilience.RetryPolicy!
+DotCelery.Core.Resilience.RetryPolicy.BackoffMultiplier.get -> double
+DotCelery.Core.Resilience.RetryPolicy.BackoffMultiplier.init -> void
+DotCelery.Core.Resilience.RetryPolicy.ComputeDelay(int retriesAlreadyPerformed) -> System.TimeSpan
+DotCelery.Core.Resilience.RetryPolicy.Equals(DotCelery.Core.Resilience.RetryPolicy? other) -> bool
+DotCelery.Core.Resilience.RetryPolicy.InitialDelay.get -> System.TimeSpan
+DotCelery.Core.Resilience.RetryPolicy.InitialDelay.init -> void
+DotCelery.Core.Resilience.RetryPolicy.Jitter.get -> bool
+DotCelery.Core.Resilience.RetryPolicy.Jitter.init -> void
+DotCelery.Core.Resilience.RetryPolicy.MaxDelay.get -> System.TimeSpan
+DotCelery.Core.Resilience.RetryPolicy.MaxDelay.init -> void
+DotCelery.Core.Resilience.RetryPolicy.MaxRetries.get -> int
+DotCelery.Core.Resilience.RetryPolicy.MaxRetries.init -> void
+DotCelery.Core.Resilience.RetryPolicy.NonRetryableExceptions.get -> System.Collections.Generic.IReadOnlyList<System.Type!>?
+DotCelery.Core.Resilience.RetryPolicy.NonRetryableExceptions.init -> void
+DotCelery.Core.Resilience.RetryPolicy.RetryableExceptions.get -> System.Collections.Generic.IReadOnlyList<System.Type!>?
+DotCelery.Core.Resilience.RetryPolicy.RetryableExceptions.init -> void
+DotCelery.Core.Resilience.RetryPolicy.RetryPolicy() -> void
+DotCelery.Core.Resilience.RetryPolicy.ShouldRetry(System.Exception! exception) -> bool
+DotCelery.Core.Resilience.RetryPolicy.Strategy.get -> DotCelery.Core.Resilience.BackoffStrategy
+DotCelery.Core.Resilience.RetryPolicy.Strategy.init -> void
+DotCelery.Core.Resilience.RetryPolicy.Validate() -> void
 DotCelery.Core.Routing.ITaskRouter
 DotCelery.Core.Routing.ITaskRouter.AddExactRoute(string! taskName, string! queue) -> void
 DotCelery.Core.Routing.ITaskRouter.AddRoute(string! pattern, string! queue) -> void
@@ -1219,17 +1300,22 @@ DotCelery.Core.Sagas.ISagaOrchestrator
 DotCelery.Core.Sagas.ISagaOrchestrator.CancelAsync(string! sagaId, string? reason = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Core.Sagas.ISagaOrchestrator.CompensateAsync(string! sagaId, string? reason = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Core.Sagas.ISagaOrchestrator.ContinueAsync(string! sagaId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Sagas.Saga?>
+DotCelery.Core.Sagas.ISagaOrchestrator.ContinueStepAsync(string! sagaId, string! completedStepId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Sagas.Saga?>
 DotCelery.Core.Sagas.ISagaOrchestrator.GetAsync(string! sagaId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Sagas.Saga?>
 DotCelery.Core.Sagas.ISagaOrchestrator.RetryAsync(string! sagaId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Core.Sagas.ISagaOrchestrator.StartAsync(DotCelery.Core.Sagas.Saga! saga, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Sagas.Saga!>
 DotCelery.Core.Sagas.ISagaStore
 DotCelery.Core.Sagas.ISagaStore.AdvanceStepAsync(string! sagaId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Sagas.Saga?>
+DotCelery.Core.Sagas.ISagaStore.CompleteStepDispatchAsync(string! sagaId, string! stepId, string! taskId, bool compensation = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Core.Sagas.ISagaStore.CreateAsync(DotCelery.Core.Sagas.Saga! saga, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Core.Sagas.ISagaStore.DeleteAsync(string! sagaId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
 DotCelery.Core.Sagas.ISagaStore.GetAsync(string! sagaId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Sagas.Saga?>
 DotCelery.Core.Sagas.ISagaStore.GetByStateAsync(DotCelery.Core.Sagas.SagaState state, int limit = 100, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<DotCelery.Core.Sagas.Saga!>!
+DotCelery.Core.Sagas.ISagaStore.GetRecoveryBatchAsync(DotCelery.Core.Sagas.SagaState state, int offset, int limit, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<DotCelery.Core.Sagas.Saga!>!
 DotCelery.Core.Sagas.ISagaStore.GetSagaIdForTaskAsync(string! taskId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<string?>
 DotCelery.Core.Sagas.ISagaStore.MarkStepCompensatedAsync(string! sagaId, string! stepId, bool success, string? compensateTaskId = null, string? errorMessage = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Sagas.Saga?>
+DotCelery.Core.Sagas.ISagaStore.TryAdvanceStepAsync(string! sagaId, string! completedStepId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Sagas.Saga?>
+DotCelery.Core.Sagas.ISagaStore.TryClaimStepDispatchAsync(string! sagaId, string! stepId, string! taskId, bool compensation = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Sagas.Saga?>
 DotCelery.Core.Sagas.ISagaStore.UpdateStateAsync(string! sagaId, DotCelery.Core.Sagas.SagaState state, string? failureReason = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Sagas.Saga?>
 DotCelery.Core.Sagas.ISagaStore.UpdateStepStateAsync(string! sagaId, string! stepId, DotCelery.Core.Sagas.SagaStepState state, string? taskId = null, string? compensateTaskId = null, object? result = null, string? errorMessage = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Sagas.Saga?>
 DotCelery.Core.Sagas.Saga
@@ -1332,8 +1418,14 @@ DotCelery.Core.Sagas.SagaStep.CompensateTask.get -> DotCelery.Core.Canvas.Signat
 DotCelery.Core.Sagas.SagaStep.CompensateTask.init -> void
 DotCelery.Core.Sagas.SagaStep.CompensateTaskId.get -> string?
 DotCelery.Core.Sagas.SagaStep.CompensateTaskId.init -> void
+DotCelery.Core.Sagas.SagaStep.CompensationClaimUntil.get -> System.DateTimeOffset?
+DotCelery.Core.Sagas.SagaStep.CompensationClaimUntil.init -> void
+DotCelery.Core.Sagas.SagaStep.CompensationDispatched.get -> bool
+DotCelery.Core.Sagas.SagaStep.CompensationDispatched.init -> void
 DotCelery.Core.Sagas.SagaStep.CompletedAt.get -> System.DateTimeOffset?
 DotCelery.Core.Sagas.SagaStep.CompletedAt.init -> void
+DotCelery.Core.Sagas.SagaStep.DispatchClaimUntil.get -> System.DateTimeOffset?
+DotCelery.Core.Sagas.SagaStep.DispatchClaimUntil.init -> void
 DotCelery.Core.Sagas.SagaStep.Equals(DotCelery.Core.Sagas.SagaStep? other) -> bool
 DotCelery.Core.Sagas.SagaStep.Error.get -> string?
 DotCelery.Core.Sagas.SagaStep.Error.init -> void
@@ -1341,6 +1433,10 @@ DotCelery.Core.Sagas.SagaStep.ExecuteTask.get -> DotCelery.Core.Canvas.Signature
 DotCelery.Core.Sagas.SagaStep.ExecuteTask.init -> void
 DotCelery.Core.Sagas.SagaStep.ExecuteTaskId.get -> string?
 DotCelery.Core.Sagas.SagaStep.ExecuteTaskId.init -> void
+DotCelery.Core.Sagas.SagaStep.ExecutionAttempt.get -> int
+DotCelery.Core.Sagas.SagaStep.ExecutionAttempt.init -> void
+DotCelery.Core.Sagas.SagaStep.ExecutionDispatched.get -> bool
+DotCelery.Core.Sagas.SagaStep.ExecutionDispatched.init -> void
 DotCelery.Core.Sagas.SagaStep.Id.get -> string!
 DotCelery.Core.Sagas.SagaStep.Id.init -> void
 DotCelery.Core.Sagas.SagaStep.IsCompensated.get -> bool
@@ -1420,14 +1516,20 @@ DotCelery.Core.Security.MessageSecurityException.ErrorCode.get -> DotCelery.Core
 DotCelery.Core.Security.MessageSecurityException.MessageSecurityException(DotCelery.Core.Security.MessageValidationError errorCode, string! message) -> void
 DotCelery.Core.Security.MessageSecurityException.MessageSecurityException(DotCelery.Core.Security.MessageValidationError errorCode, string! message, System.Exception! innerException) -> void
 DotCelery.Core.Security.MessageSecurityOptions
+DotCelery.Core.Security.MessageSecurityOptions.AdditionalVerificationKeys.get -> System.Collections.Generic.Dictionary<string!, byte[]!>!
+DotCelery.Core.Security.MessageSecurityOptions.AdditionalVerificationKeys.set -> void
 DotCelery.Core.Security.MessageSecurityOptions.AllowedTaskNames.get -> System.Collections.Generic.HashSet<string!>!
 DotCelery.Core.Security.MessageSecurityOptions.AllowedTaskNames.set -> void
 DotCelery.Core.Security.MessageSecurityOptions.EnableMessageSigning.get -> bool
 DotCelery.Core.Security.MessageSecurityOptions.EnableMessageSigning.set -> void
 DotCelery.Core.Security.MessageSecurityOptions.EnforceTaskAllowlist.get -> bool
 DotCelery.Core.Security.MessageSecurityOptions.EnforceTaskAllowlist.set -> void
+DotCelery.Core.Security.MessageSecurityOptions.LegacyVerificationKeyId.get -> string?
+DotCelery.Core.Security.MessageSecurityOptions.LegacyVerificationKeyId.set -> void
 DotCelery.Core.Security.MessageSecurityOptions.MaxAllowedSchemaVersion.get -> int
 DotCelery.Core.Security.MessageSecurityOptions.MaxAllowedSchemaVersion.set -> void
+DotCelery.Core.Security.MessageSecurityOptions.MaxClockSkew.get -> System.TimeSpan
+DotCelery.Core.Security.MessageSecurityOptions.MaxClockSkew.set -> void
 DotCelery.Core.Security.MessageSecurityOptions.MaxMessageAge.get -> System.TimeSpan?
 DotCelery.Core.Security.MessageSecurityOptions.MaxMessageAge.set -> void
 DotCelery.Core.Security.MessageSecurityOptions.MaxPayloadSizeBytes.get -> int
@@ -1439,7 +1541,17 @@ DotCelery.Core.Security.MessageSecurityOptions.SigningKey.get -> byte[]?
 DotCelery.Core.Security.MessageSecurityOptions.SigningKey.set -> void
 DotCelery.Core.Security.MessageSecurityOptions.SigningKeyBase64.get -> string?
 DotCelery.Core.Security.MessageSecurityOptions.SigningKeyBase64.set -> void
+DotCelery.Core.Security.MessageSecurityOptions.SigningKeyId.get -> string?
+DotCelery.Core.Security.MessageSecurityOptions.SigningKeyId.set -> void
+DotCelery.Core.Security.MessageSecurityOptions.TenantAdditionalVerificationKeys.get -> System.Collections.Generic.Dictionary<string!, System.Collections.Generic.Dictionary<string!, byte[]!>!>!
+DotCelery.Core.Security.MessageSecurityOptions.TenantAdditionalVerificationKeys.set -> void
+DotCelery.Core.Security.MessageSecurityOptions.TenantSigningKeyIds.get -> System.Collections.Generic.Dictionary<string!, string!>!
+DotCelery.Core.Security.MessageSecurityOptions.TenantSigningKeyIds.set -> void
+DotCelery.Core.Security.MessageSecurityOptions.TenantSigningKeys.get -> System.Collections.Generic.Dictionary<string!, byte[]!>!
+DotCelery.Core.Security.MessageSecurityOptions.TenantSigningKeys.set -> void
 DotCelery.Core.Security.MessageSecurityOptions.Validate() -> void
+DotCelery.Core.Security.MessageSecurityOptions.VerifySignaturesWhenPresent.get -> bool
+DotCelery.Core.Security.MessageSecurityOptions.VerifySignaturesWhenPresent.set -> void
 DotCelery.Core.Security.MessageValidationError
 DotCelery.Core.Security.MessageValidationError.InvalidSignature = 2 -> DotCelery.Core.Security.MessageValidationError
 DotCelery.Core.Security.MessageValidationError.MessageExpired = 5 -> DotCelery.Core.Security.MessageValidationError
@@ -1486,6 +1598,7 @@ DotCelery.Core.Signals.BeforeTaskPublishSignal.TaskName.get -> string!
 DotCelery.Core.Signals.BeforeTaskPublishSignal.TaskName.init -> void
 DotCelery.Core.Signals.BeforeTaskPublishSignal.Timestamp.get -> System.DateTimeOffset
 DotCelery.Core.Signals.BeforeTaskPublishSignal.Timestamp.init -> void
+DotCelery.Core.Signals.ICriticalTaskSignalHandler
 DotCelery.Core.Signals.ITaskSignal
 DotCelery.Core.Signals.ITaskSignal.TaskId.get -> string!
 DotCelery.Core.Signals.ITaskSignal.TaskName.get -> string!
@@ -1511,8 +1624,17 @@ DotCelery.Core.Signals.SignalMessage.TaskId.get -> string!
 DotCelery.Core.Signals.SignalMessage.TaskId.init -> void
 DotCelery.Core.Signals.SignalMessage.TaskName.get -> string!
 DotCelery.Core.Signals.SignalMessage.TaskName.init -> void
+DotCelery.Core.Signals.SignalTypeRegistry
+DotCelery.Core.Signals.SignalTypeRegistry.Create(DotCelery.Core.Signals.ITaskSignal! signal, System.Text.Json.JsonSerializerOptions? jsonOptions = null) -> DotCelery.Core.Signals.SignalMessage!
+DotCelery.Core.Signals.SignalTypeRegistry.Deserialize(DotCelery.Core.Signals.SignalMessage! message, System.Text.Json.JsonSerializerOptions? jsonOptions = null) -> DotCelery.Core.Signals.ITaskSignal!
+DotCelery.Core.Signals.SignalTypeRegistry.Register(string! discriminator, System.Text.Json.Serialization.Metadata.JsonTypeInfo! typeInfo) -> void
+DotCelery.Core.Signals.SignalTypeRegistry.SignalTypeRegistry() -> void
+DotCelery.Core.Signals.SignalTypeRegistry.WriteLegacyTypeNames.get -> bool
+DotCelery.Core.Signals.SignalTypeRegistry.WriteLegacyTypeNames.set -> void
 DotCelery.Core.Signals.TaskFailureSignal
 DotCelery.Core.Signals.TaskFailureSignal.<Clone>$() -> DotCelery.Core.Signals.TaskFailureSignal!
+DotCelery.Core.Signals.TaskFailureSignal.BatchMemberId.get -> string?
+DotCelery.Core.Signals.TaskFailureSignal.BatchMemberId.init -> void
 DotCelery.Core.Signals.TaskFailureSignal.Duration.get -> System.TimeSpan
 DotCelery.Core.Signals.TaskFailureSignal.Duration.init -> void
 DotCelery.Core.Signals.TaskFailureSignal.Equals(DotCelery.Core.Signals.TaskFailureSignal? other) -> bool
@@ -1565,6 +1687,8 @@ DotCelery.Core.Signals.TaskPreRunSignal.Worker.get -> string?
 DotCelery.Core.Signals.TaskPreRunSignal.Worker.init -> void
 DotCelery.Core.Signals.TaskRejectedSignal
 DotCelery.Core.Signals.TaskRejectedSignal.<Clone>$() -> DotCelery.Core.Signals.TaskRejectedSignal!
+DotCelery.Core.Signals.TaskRejectedSignal.BatchMemberId.get -> string?
+DotCelery.Core.Signals.TaskRejectedSignal.BatchMemberId.init -> void
 DotCelery.Core.Signals.TaskRejectedSignal.Equals(DotCelery.Core.Signals.TaskRejectedSignal? other) -> bool
 DotCelery.Core.Signals.TaskRejectedSignal.Reason.get -> string!
 DotCelery.Core.Signals.TaskRejectedSignal.Reason.init -> void
@@ -1613,6 +1737,8 @@ DotCelery.Core.Signals.TaskRetrySignal.Worker.get -> string?
 DotCelery.Core.Signals.TaskRetrySignal.Worker.init -> void
 DotCelery.Core.Signals.TaskRevokedSignal
 DotCelery.Core.Signals.TaskRevokedSignal.<Clone>$() -> DotCelery.Core.Signals.TaskRevokedSignal!
+DotCelery.Core.Signals.TaskRevokedSignal.BatchMemberId.get -> string?
+DotCelery.Core.Signals.TaskRevokedSignal.BatchMemberId.init -> void
 DotCelery.Core.Signals.TaskRevokedSignal.Equals(DotCelery.Core.Signals.TaskRevokedSignal? other) -> bool
 DotCelery.Core.Signals.TaskRevokedSignal.TaskId.get -> string!
 DotCelery.Core.Signals.TaskRevokedSignal.TaskId.init -> void
@@ -1787,6 +1913,8 @@ DotCelery.Core.Storage.Stores.StorageStoreOptions.Prefix.get -> string!
 DotCelery.Core.Storage.Stores.StorageStoreOptions.Prefix.set -> void
 DotCelery.Core.Storage.Stores.StorageStoreOptions.PurgeInterval.get -> System.TimeSpan
 DotCelery.Core.Storage.Stores.StorageStoreOptions.PurgeInterval.set -> void
+DotCelery.Core.Storage.Stores.StorageStoreOptions.RequireTenantScope.get -> bool
+DotCelery.Core.Storage.Stores.StorageStoreOptions.RequireTenantScope.set -> void
 DotCelery.Core.Storage.Stores.StorageStoreOptions.ResultExpiry.get -> System.TimeSpan
 DotCelery.Core.Storage.Stores.StorageStoreOptions.ResultExpiry.set -> void
 DotCelery.Core.Storage.Stores.StorageStoreOptions.ResultPollInterval.get -> System.TimeSpan
@@ -1929,6 +2057,9 @@ override DotCelery.Core.Progress.ProgressUpdatedSignal.ToString() -> string!
 override DotCelery.Core.RateLimiting.RateLimitPolicy.Equals(object? obj) -> bool
 override DotCelery.Core.RateLimiting.RateLimitPolicy.GetHashCode() -> int
 override DotCelery.Core.RateLimiting.RateLimitPolicy.ToString() -> string!
+override DotCelery.Core.Resilience.RetryPolicy.Equals(object? obj) -> bool
+override DotCelery.Core.Resilience.RetryPolicy.GetHashCode() -> int
+override DotCelery.Core.Resilience.RetryPolicy.ToString() -> string!
 override DotCelery.Core.Sagas.Saga.Equals(object? obj) -> bool
 override DotCelery.Core.Sagas.Saga.GetHashCode() -> int
 override DotCelery.Core.Sagas.Saga.ToString() -> string!
@@ -2069,6 +2200,10 @@ static DotCelery.Core.Models.TaskExceptionInfo.operator !=(DotCelery.Core.Models
 static DotCelery.Core.Models.TaskExceptionInfo.operator ==(DotCelery.Core.Models.TaskExceptionInfo? left, DotCelery.Core.Models.TaskExceptionInfo? right) -> bool
 static DotCelery.Core.Models.TaskMessage.operator !=(DotCelery.Core.Models.TaskMessage? left, DotCelery.Core.Models.TaskMessage? right) -> bool
 static DotCelery.Core.Models.TaskMessage.operator ==(DotCelery.Core.Models.TaskMessage? left, DotCelery.Core.Models.TaskMessage? right) -> bool
+static DotCelery.Core.Models.TaskMessageFactory.ContinuationId(string! workflowId, string! partId, string! phase, int attempt = 0) -> string!
+static DotCelery.Core.Models.TaskMessageFactory.ForFollowUp(DotCelery.Core.Models.TaskMessage! parent, string! id, DotCelery.Core.Canvas.Signature! signature, byte[]! args, string! contentType, System.DateTimeOffset timestamp, string! queue, System.Collections.Generic.IReadOnlyList<DotCelery.Core.Canvas.ChainStep!>? chain = null) -> DotCelery.Core.Models.TaskMessage!
+static DotCelery.Core.Models.TaskMessageFactory.ForSignatureCheck() -> DotCelery.Core.Models.TaskMessage!
+static DotCelery.Core.Models.TaskMessageFactory.ForTask(string! id, string! task, byte[]! args, string! contentType, System.DateTimeOffset timestamp, string! queue, System.DateTimeOffset? eta = null, System.DateTimeOffset? expires = null, int maxRetries = 0, int priority = 0, string? correlationId = null, string? tenantId = null, string? partitionKey = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? headers = null, string? batchId = null) -> DotCelery.Core.Models.TaskMessage!
 static DotCelery.Core.Models.TaskResult.operator !=(DotCelery.Core.Models.TaskResult? left, DotCelery.Core.Models.TaskResult? right) -> bool
 static DotCelery.Core.Models.TaskResult.operator ==(DotCelery.Core.Models.TaskResult? left, DotCelery.Core.Models.TaskResult? right) -> bool
 static DotCelery.Core.Models.TaskStateValidator.GetValidTransitions(DotCelery.Core.Models.TaskState state) -> System.Collections.Generic.IReadOnlySet<DotCelery.Core.Models.TaskState>!
@@ -2078,6 +2213,7 @@ static DotCelery.Core.Models.TaskStateValidator.IsValidTransition(DotCelery.Core
 static DotCelery.Core.Models.TaskStateValidator.ValidateTransition(DotCelery.Core.Models.TaskState from, DotCelery.Core.Models.TaskState to) -> void
 static DotCelery.Core.MultiTenancy.TenantContext.Current.get -> DotCelery.Core.MultiTenancy.TenantContext!
 static DotCelery.Core.MultiTenancy.TenantContext.SetTenant(string? tenantId) -> System.IDisposable!
+static DotCelery.Core.MultiTenancy.TenantContext.SetTenant(string? tenantId, string? queue) -> System.IDisposable!
 static DotCelery.Core.MultiTenancy.TenantContextExtensions.GetTenantId(this System.Collections.Generic.IReadOnlyDictionary<string!, string!>? headers, string! headerName = "X-Tenant-Id") -> string?
 static DotCelery.Core.MultiTenancy.TenantContextExtensions.ResolveTenantId(this DotCelery.Core.MultiTenancy.MultiTenancyOptions! options, DotCelery.Core.Models.TaskMessage! message) -> string?
 static DotCelery.Core.Outbox.OutboxMessage.operator !=(DotCelery.Core.Outbox.OutboxMessage? left, DotCelery.Core.Outbox.OutboxMessage? right) -> bool
@@ -2094,6 +2230,12 @@ static DotCelery.Core.RateLimiting.RateLimitPolicy.PerHour(int limit) -> DotCele
 static DotCelery.Core.RateLimiting.RateLimitPolicy.PerMinute(int limit) -> DotCelery.Core.RateLimiting.RateLimitPolicy!
 static DotCelery.Core.RateLimiting.RateLimitPolicy.PerSecond(int limit) -> DotCelery.Core.RateLimiting.RateLimitPolicy!
 static DotCelery.Core.RateLimiting.RateLimitPolicy.TryParse(string? spec, out DotCelery.Core.RateLimiting.RateLimitPolicy? policy) -> bool
+static DotCelery.Core.Resilience.RetryPolicy.Constant(int maxRetries = 3, System.TimeSpan? delay = null, bool jitter = true) -> DotCelery.Core.Resilience.RetryPolicy!
+static DotCelery.Core.Resilience.RetryPolicy.Default() -> DotCelery.Core.Resilience.RetryPolicy!
+static DotCelery.Core.Resilience.RetryPolicy.Exponential(int maxRetries = 3, System.TimeSpan? initialDelay = null, System.TimeSpan? maxDelay = null, double multiplier = 2, bool jitter = true) -> DotCelery.Core.Resilience.RetryPolicy!
+static DotCelery.Core.Resilience.RetryPolicy.None() -> DotCelery.Core.Resilience.RetryPolicy!
+static DotCelery.Core.Resilience.RetryPolicy.operator !=(DotCelery.Core.Resilience.RetryPolicy? left, DotCelery.Core.Resilience.RetryPolicy? right) -> bool
+static DotCelery.Core.Resilience.RetryPolicy.operator ==(DotCelery.Core.Resilience.RetryPolicy? left, DotCelery.Core.Resilience.RetryPolicy? right) -> bool
 static DotCelery.Core.Sagas.Saga.operator !=(DotCelery.Core.Sagas.Saga? left, DotCelery.Core.Sagas.Saga? right) -> bool
 static DotCelery.Core.Sagas.Saga.operator ==(DotCelery.Core.Sagas.Saga? left, DotCelery.Core.Sagas.Saga? right) -> bool
 static DotCelery.Core.Sagas.SagaCompensationStartedSignal.operator !=(DotCelery.Core.Sagas.SagaCompensationStartedSignal? left, DotCelery.Core.Sagas.SagaCompensationStartedSignal? right) -> bool
@@ -2107,6 +2249,7 @@ static DotCelery.Core.Sagas.SagaStepCompensatedSignal.operator ==(DotCelery.Core
 static DotCelery.Core.Sagas.SagaStepCompletedSignal.operator !=(DotCelery.Core.Sagas.SagaStepCompletedSignal? left, DotCelery.Core.Sagas.SagaStepCompletedSignal? right) -> bool
 static DotCelery.Core.Sagas.SagaStepCompletedSignal.operator ==(DotCelery.Core.Sagas.SagaStepCompletedSignal? left, DotCelery.Core.Sagas.SagaStepCompletedSignal? right) -> bool
 static DotCelery.Core.Security.MessageSecurityException.FromValidationResult(DotCelery.Core.Security.MessageValidationResult! result) -> DotCelery.Core.Security.MessageSecurityException!
+static DotCelery.Core.Security.MessageSecurityOptions.GenerateKey() -> byte[]!
 static DotCelery.Core.Security.MessageValidationResult.Failure(DotCelery.Core.Security.MessageValidationError code, string! message) -> DotCelery.Core.Security.MessageValidationResult!
 static DotCelery.Core.Security.MessageValidationResult.operator !=(DotCelery.Core.Security.MessageValidationResult? left, DotCelery.Core.Security.MessageValidationResult? right) -> bool
 static DotCelery.Core.Security.MessageValidationResult.operator ==(DotCelery.Core.Security.MessageValidationResult? left, DotCelery.Core.Security.MessageValidationResult? right) -> bool

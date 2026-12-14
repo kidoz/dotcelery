@@ -30,6 +30,8 @@ DotCelery.Broker.Redis.RedisBrokerOptions.ConsumerName.get -> string?
 DotCelery.Broker.Redis.RedisBrokerOptions.ConsumerName.set -> void
 DotCelery.Broker.Redis.RedisBrokerOptions.Database.get -> int
 DotCelery.Broker.Redis.RedisBrokerOptions.Database.set -> void
+DotCelery.Broker.Redis.RedisBrokerOptions.DeadLetterStreamPrefix.get -> string!
+DotCelery.Broker.Redis.RedisBrokerOptions.DeadLetterStreamPrefix.set -> void
 DotCelery.Broker.Redis.RedisBrokerOptions.MaxMessageSizeBytes.get -> int
 DotCelery.Broker.Redis.RedisBrokerOptions.MaxMessageSizeBytes.set -> void
 DotCelery.Broker.Redis.RedisBrokerOptions.MaxStreamLength.get -> long?

@@ -32,18 +32,19 @@ DotCelery.Worker.Execution.TaskExecutionContext.Retry(System.TimeSpan? countdown
 DotCelery.Worker.Execution.TaskExecutionContext.RetryCount.get -> int
 DotCelery.Worker.Execution.TaskExecutionContext.RootId.get -> string?
 DotCelery.Worker.Execution.TaskExecutionContext.SentAt.get -> System.DateTimeOffset
-DotCelery.Worker.Execution.TaskExecutionContext.TaskExecutionContext(DotCelery.Core.Models.TaskMessage! message, System.IServiceProvider! serviceProvider, DotCelery.Core.Abstractions.IResultBackend! resultBackend, DotCelery.Core.Signals.ITaskSignalDispatcher? signalDispatcher = null, string? workerName = null, System.Collections.Generic.IEnumerable<System.Type!>? blockedServiceTypes = null, System.TimeProvider? timeProvider = null) -> void
+DotCelery.Worker.Execution.TaskExecutionContext.TaskExecutionContext(DotCelery.Core.Models.TaskMessage! message, System.IServiceProvider! serviceProvider, DotCelery.Core.Abstractions.IResultBackend! resultBackend, DotCelery.Core.Signals.ITaskSignalDispatcher? signalDispatcher = null, string? workerName = null, System.Collections.Generic.IEnumerable<System.Type!>? blockedServiceTypes = null, System.TimeProvider? timeProvider = null, int? maxRetriesLimit = null) -> void
 DotCelery.Worker.Execution.TaskExecutionContext.TaskId.get -> string!
 DotCelery.Worker.Execution.TaskExecutionContext.TaskName.get -> string!
 DotCelery.Worker.Execution.TaskExecutionContext.TenantId.get -> string?
 DotCelery.Worker.Execution.TaskExecutionContext.UpdateStateAsync(DotCelery.Core.Models.TaskState state, object? metadata = null) -> System.Threading.Tasks.Task!
 DotCelery.Worker.Execution.TaskExecutor
 DotCelery.Worker.Execution.TaskExecutor.ExecuteAsync(DotCelery.Core.Abstractions.BrokerMessage! brokerMessage, string? workerName, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<DotCelery.Core.Models.TaskResult!>!
-DotCelery.Worker.Execution.TaskExecutor.TaskExecutor(DotCelery.Worker.Registry.TaskRegistry! registry, System.IServiceProvider! serviceProvider, DotCelery.Core.Abstractions.IMessageSerializer! serializer, DotCelery.Core.Abstractions.IResultBackend! resultBackend, DotCelery.Worker.Services.RevocationManager! revocationManager, DotCelery.Worker.Filters.TaskFilterPipeline! filterPipeline, Microsoft.Extensions.Options.IOptions<DotCelery.Worker.WorkerOptions!>! options, Microsoft.Extensions.Logging.ILogger<DotCelery.Worker.Execution.TaskExecutor!>! logger, DotCelery.Core.Signals.ITaskSignalDispatcher? signalDispatcher = null, DotCelery.Core.Abstractions.IRateLimiter? rateLimiter = null, DotCelery.Worker.Execution.TimeLimitEnforcer? timeLimitEnforcer = null, DotCelery.Core.Abstractions.IInboxStore? inboxStore = null, Microsoft.Extensions.Options.IOptions<DotCelery.Core.MultiTenancy.MultiTenancyOptions!>? multiTenancyOptions = null, System.TimeProvider? timeProvider = null) -> void
+DotCelery.Worker.Execution.TaskExecutor.TaskExecutor(DotCelery.Worker.Registry.TaskRegistry! registry, System.IServiceProvider! serviceProvider, DotCelery.Core.Abstractions.IMessageSerializer! serializer, DotCelery.Core.Abstractions.IResultBackend! resultBackend, DotCelery.Worker.Services.RevocationManager! revocationManager, DotCelery.Worker.Filters.TaskFilterPipeline! filterPipeline, Microsoft.Extensions.Options.IOptions<DotCelery.Worker.WorkerOptions!>! options, Microsoft.Extensions.Logging.ILogger<DotCelery.Worker.Execution.TaskExecutor!>! logger, DotCelery.Core.Signals.ITaskSignalDispatcher? signalDispatcher = null, DotCelery.Core.Abstractions.IRateLimiter? rateLimiter = null, DotCelery.Worker.Execution.TimeLimitEnforcer? timeLimitEnforcer = null, DotCelery.Core.Abstractions.IInboxStore? inboxStore = null, Microsoft.Extensions.Options.IOptions<DotCelery.Core.MultiTenancy.MultiTenancyOptions!>? multiTenancyOptions = null, System.TimeProvider? timeProvider = null, Microsoft.Extensions.Options.IOptions<DotCelery.Worker.Resilience.ResilienceOptions!>? resilienceOptions = null) -> void
 DotCelery.Worker.Execution.TimeLimitEnforcer
 DotCelery.Worker.Execution.TimeLimitEnforcer.ExecuteWithTimeLimitsAsync(string! taskId, DotCelery.Core.TimeLimits.TimeLimitPolicy? policy, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! taskExecution, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 DotCelery.Worker.Execution.TimeLimitEnforcer.ExecuteWithTimeLimitsAsync<T>(string! taskId, DotCelery.Core.TimeLimits.TimeLimitPolicy? policy, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<T>!>! taskExecution, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T>!
 DotCelery.Worker.Execution.TimeLimitEnforcer.TimeLimitEnforcer(Microsoft.Extensions.Logging.ILogger<DotCelery.Worker.Execution.TimeLimitEnforcer!>! logger) -> void
+DotCelery.Worker.Execution.TimeLimitEnforcer.TimeLimitEnforcer(Microsoft.Extensions.Logging.ILogger<DotCelery.Worker.Execution.TimeLimitEnforcer!>! logger, System.TimeProvider! timeProvider) -> void
 DotCelery.Worker.Extensions.WorkerServiceCollectionExtensions
 DotCelery.Worker.Filters.InboxDeduplicationFilter
 DotCelery.Worker.Filters.InboxDeduplicationFilter.InboxDeduplicationFilter(Microsoft.Extensions.Logging.ILogger<DotCelery.Worker.Filters.InboxDeduplicationFilter!>! logger, DotCelery.Core.Abstractions.IInboxStore? inboxStore = null) -> void
@@ -51,11 +52,13 @@ DotCelery.Worker.Filters.InboxDeduplicationFilter.OnExecutedAsync(DotCelery.Core
 DotCelery.Worker.Filters.InboxDeduplicationFilter.OnExecutingAsync(DotCelery.Core.Filters.TaskExecutingContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 DotCelery.Worker.Filters.InboxDeduplicationFilter.Order.get -> int
 DotCelery.Worker.Filters.PartitionedExecutionFilter
+DotCelery.Worker.Filters.PartitionedExecutionFilter.DisposeAsync() -> System.Threading.Tasks.ValueTask
 DotCelery.Worker.Filters.PartitionedExecutionFilter.OnExceptionAsync(DotCelery.Core.Filters.TaskExceptionContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
 DotCelery.Worker.Filters.PartitionedExecutionFilter.OnExecutedAsync(DotCelery.Core.Filters.TaskExecutedContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 DotCelery.Worker.Filters.PartitionedExecutionFilter.OnExecutingAsync(DotCelery.Core.Filters.TaskExecutingContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 DotCelery.Worker.Filters.PartitionedExecutionFilter.Order.get -> int
 DotCelery.Worker.Filters.PartitionedExecutionFilter.PartitionedExecutionFilter(DotCelery.Core.Partitioning.IPartitionLockStore! lockStore, Microsoft.Extensions.Options.IOptions<DotCelery.Worker.Filters.PartitionOptions!>! options, Microsoft.Extensions.Logging.ILogger<DotCelery.Worker.Filters.PartitionedExecutionFilter!>! logger) -> void
+DotCelery.Worker.Filters.PartitionedExecutionFilter.PartitionedExecutionFilter(DotCelery.Core.Partitioning.IPartitionLockStore! lockStore, Microsoft.Extensions.Options.IOptions<DotCelery.Worker.Filters.PartitionOptions!>! options, Microsoft.Extensions.Logging.ILogger<DotCelery.Worker.Filters.PartitionedExecutionFilter!>! logger, System.TimeProvider! timeProvider) -> void
 DotCelery.Worker.Filters.PartitionOptions
 DotCelery.Worker.Filters.PartitionOptions.LockTimeout.get -> System.TimeSpan
 DotCelery.Worker.Filters.PartitionOptions.LockTimeout.set -> void
@@ -63,11 +66,13 @@ DotCelery.Worker.Filters.PartitionOptions.PartitionOptions() -> void
 DotCelery.Worker.Filters.PartitionOptions.RequeueDelay.get -> System.TimeSpan
 DotCelery.Worker.Filters.PartitionOptions.RequeueDelay.set -> void
 DotCelery.Worker.Filters.PreventOverlappingFilter
+DotCelery.Worker.Filters.PreventOverlappingFilter.DisposeAsync() -> System.Threading.Tasks.ValueTask
 DotCelery.Worker.Filters.PreventOverlappingFilter.OnExceptionAsync(DotCelery.Core.Filters.TaskExceptionContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
 DotCelery.Worker.Filters.PreventOverlappingFilter.OnExecutedAsync(DotCelery.Core.Filters.TaskExecutedContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 DotCelery.Worker.Filters.PreventOverlappingFilter.OnExecutingAsync(DotCelery.Core.Filters.TaskExecutingContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 DotCelery.Worker.Filters.PreventOverlappingFilter.Order.get -> int
 DotCelery.Worker.Filters.PreventOverlappingFilter.PreventOverlappingFilter(DotCelery.Core.Execution.ITaskExecutionTracker! tracker, Microsoft.Extensions.Logging.ILogger<DotCelery.Worker.Filters.PreventOverlappingFilter!>! logger) -> void
+DotCelery.Worker.Filters.PreventOverlappingFilter.PreventOverlappingFilter(DotCelery.Core.Execution.ITaskExecutionTracker! tracker, Microsoft.Extensions.Logging.ILogger<DotCelery.Worker.Filters.PreventOverlappingFilter!>! logger, System.TimeProvider! timeProvider) -> void
 DotCelery.Worker.Filters.QueueMetricsFilter
 DotCelery.Worker.Filters.QueueMetricsFilter.OnExceptionAsync(DotCelery.Core.Filters.TaskExceptionContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
 DotCelery.Worker.Filters.QueueMetricsFilter.OnExecutedAsync(DotCelery.Core.Filters.TaskExecutedContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
@@ -109,7 +114,7 @@ DotCelery.Worker.Progress.ProgressReporter.ReportItemsAsync(long itemsProcessed,
 DotCelery.Worker.Progress.ProgressReporter.ReportStepAsync(int currentStep, int totalSteps, string? stepName = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Worker.Registry.TaskRegistration
 DotCelery.Worker.Registry.TaskRegistration.<Clone>$() -> DotCelery.Worker.Registry.TaskRegistration!
-DotCelery.Worker.Registry.TaskRegistration.Deconstruct(out string! TaskName, out System.Type! TaskType, out System.Type? InputType, out System.Type? OutputType, out DotCelery.Core.RateLimiting.RateLimitPolicy? RateLimitPolicy, out System.Collections.Generic.IReadOnlyList<System.Type!>? FilterTypes, out string? Queue, out DotCelery.Core.TimeLimits.TimeLimitPolicy? TimeLimitPolicy, out DotCelery.Core.Abstractions.ITaskInvoker? Invoker) -> void
+DotCelery.Worker.Registry.TaskRegistration.Deconstruct(out string! TaskName, out System.Type! TaskType, out System.Type? InputType, out System.Type? OutputType, out DotCelery.Core.RateLimiting.RateLimitPolicy? RateLimitPolicy, out System.Collections.Generic.IReadOnlyList<System.Type!>? FilterTypes, out string? Queue, out DotCelery.Core.TimeLimits.TimeLimitPolicy? TimeLimitPolicy, out DotCelery.Core.Abstractions.ITaskInvoker? Invoker, out DotCelery.Core.Resilience.RetryPolicy? RetryPolicy) -> void
 DotCelery.Worker.Registry.TaskRegistration.Equals(DotCelery.Worker.Registry.TaskRegistration? other) -> bool
 DotCelery.Worker.Registry.TaskRegistration.FilterTypes.get -> System.Collections.Generic.IReadOnlyList<System.Type!>?
 DotCelery.Worker.Registry.TaskRegistration.FilterTypes.init -> void
@@ -123,9 +128,11 @@ DotCelery.Worker.Registry.TaskRegistration.Queue.get -> string?
 DotCelery.Worker.Registry.TaskRegistration.Queue.init -> void
 DotCelery.Worker.Registry.TaskRegistration.RateLimitPolicy.get -> DotCelery.Core.RateLimiting.RateLimitPolicy?
 DotCelery.Worker.Registry.TaskRegistration.RateLimitPolicy.init -> void
+DotCelery.Worker.Registry.TaskRegistration.RetryPolicy.get -> DotCelery.Core.Resilience.RetryPolicy?
+DotCelery.Worker.Registry.TaskRegistration.RetryPolicy.init -> void
 DotCelery.Worker.Registry.TaskRegistration.TaskName.get -> string!
 DotCelery.Worker.Registry.TaskRegistration.TaskName.init -> void
-DotCelery.Worker.Registry.TaskRegistration.TaskRegistration(string! TaskName, System.Type! TaskType, System.Type? InputType, System.Type? OutputType, DotCelery.Core.RateLimiting.RateLimitPolicy? RateLimitPolicy = null, System.Collections.Generic.IReadOnlyList<System.Type!>? FilterTypes = null, string? Queue = null, DotCelery.Core.TimeLimits.TimeLimitPolicy? TimeLimitPolicy = null, DotCelery.Core.Abstractions.ITaskInvoker? Invoker = null) -> void
+DotCelery.Worker.Registry.TaskRegistration.TaskRegistration(string! TaskName, System.Type! TaskType, System.Type? InputType, System.Type? OutputType, DotCelery.Core.RateLimiting.RateLimitPolicy? RateLimitPolicy = null, System.Collections.Generic.IReadOnlyList<System.Type!>? FilterTypes = null, string? Queue = null, DotCelery.Core.TimeLimits.TimeLimitPolicy? TimeLimitPolicy = null, DotCelery.Core.Abstractions.ITaskInvoker? Invoker = null, DotCelery.Core.Resilience.RetryPolicy? RetryPolicy = null) -> void
 DotCelery.Worker.Registry.TaskRegistration.TaskType.get -> System.Type!
 DotCelery.Worker.Registry.TaskRegistration.TaskType.init -> void
 DotCelery.Worker.Registry.TaskRegistration.TimeLimitPolicy.get -> DotCelery.Core.TimeLimits.TimeLimitPolicy?
@@ -204,6 +211,19 @@ DotCelery.Worker.Resilience.KillSwitchOptions.TripOnExceptions.get -> System.Col
 DotCelery.Worker.Resilience.KillSwitchOptions.TripOnExceptions.set -> void
 DotCelery.Worker.Resilience.KillSwitchOptions.TripThreshold.get -> double
 DotCelery.Worker.Resilience.KillSwitchOptions.TripThreshold.set -> void
+DotCelery.Worker.Resilience.ResilienceOptions
+DotCelery.Worker.Resilience.ResilienceOptions.AutoRetryOnFailure.get -> bool
+DotCelery.Worker.Resilience.ResilienceOptions.AutoRetryOnFailure.set -> void
+DotCelery.Worker.Resilience.ResilienceOptions.DefaultRetryPolicy.get -> DotCelery.Core.Resilience.RetryPolicy?
+DotCelery.Worker.Resilience.ResilienceOptions.DefaultRetryPolicy.set -> void
+DotCelery.Worker.Resilience.ResilienceOptions.MaxRetriesLimit.get -> int
+DotCelery.Worker.Resilience.ResilienceOptions.MaxRetriesLimit.set -> void
+DotCelery.Worker.Resilience.ResilienceOptions.ResilienceOptions() -> void
+DotCelery.Worker.Resilience.ResilienceOptions.Validate() -> void
+DotCelery.Worker.ResultExceptionDetail
+DotCelery.Worker.ResultExceptionDetail.Full = 2 -> DotCelery.Worker.ResultExceptionDetail
+DotCelery.Worker.ResultExceptionDetail.Message = 1 -> DotCelery.Worker.ResultExceptionDetail
+DotCelery.Worker.ResultExceptionDetail.TypeOnly = 0 -> DotCelery.Worker.ResultExceptionDetail
 DotCelery.Worker.Sagas.SagaCompletionHandler
 DotCelery.Worker.Sagas.SagaCompletionHandler.HandleAsync(DotCelery.Core.Signals.TaskFailureSignal! signal, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 DotCelery.Worker.Sagas.SagaCompletionHandler.HandleAsync(DotCelery.Core.Signals.TaskRejectedSignal! signal, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
@@ -214,6 +234,7 @@ DotCelery.Worker.Sagas.SagaOrchestrator
 DotCelery.Worker.Sagas.SagaOrchestrator.CancelAsync(string! sagaId, string? reason = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Worker.Sagas.SagaOrchestrator.CompensateAsync(string! sagaId, string? reason = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Worker.Sagas.SagaOrchestrator.ContinueAsync(string! sagaId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Sagas.Saga?>
+DotCelery.Worker.Sagas.SagaOrchestrator.ContinueStepAsync(string! sagaId, string! completedStepId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Sagas.Saga?>
 DotCelery.Worker.Sagas.SagaOrchestrator.GetAsync(string! sagaId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Sagas.Saga?>
 DotCelery.Worker.Sagas.SagaOrchestrator.RetryAsync(string! sagaId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Worker.Sagas.SagaOrchestrator.SagaOrchestrator(DotCelery.Core.Sagas.ISagaStore! sagaStore, DotCelery.Core.Abstractions.IMessageBroker! broker, DotCelery.Core.Abstractions.IMessageSerializer! serializer, DotCelery.Core.Abstractions.IResultBackend! backend, Microsoft.Extensions.Options.IOptions<DotCelery.Core.Sagas.SagaOptions!>! options, Microsoft.Extensions.Logging.ILogger<DotCelery.Worker.Sagas.SagaOrchestrator!>! logger, DotCelery.Core.Signals.ITaskSignalDispatcher? signalDispatcher = null, System.TimeProvider? timeProvider = null) -> void
@@ -234,6 +255,7 @@ DotCelery.Worker.Services.RevocationManager.GetRevocationOptions(string! taskId)
 DotCelery.Worker.Services.RevocationManager.IsRevokedAsync(string! taskId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
 DotCelery.Worker.Services.RevocationManager.RegisterTask(string! taskId, System.Threading.CancellationToken parentToken) -> System.Threading.CancellationTokenSource!
 DotCelery.Worker.Services.RevocationManager.RevocationManager(Microsoft.Extensions.Options.IOptions<DotCelery.Worker.WorkerOptions!>! options, Microsoft.Extensions.Logging.ILogger<DotCelery.Worker.Services.RevocationManager!>! logger, DotCelery.Core.Abstractions.IRevocationStore? revocationStore = null) -> void
+DotCelery.Worker.Services.RevocationManager.RevocationManager(Microsoft.Extensions.Options.IOptions<DotCelery.Worker.WorkerOptions!>! options, Microsoft.Extensions.Logging.ILogger<DotCelery.Worker.Services.RevocationManager!>! logger, DotCelery.Core.Abstractions.IRevocationStore? revocationStore, System.TimeProvider! timeProvider, Microsoft.Extensions.Options.IOptions<DotCelery.Core.Storage.Stores.StorageStoreOptions!>! storageOptions) -> void
 DotCelery.Worker.Services.RevocationManager.UnregisterTask(string! taskId) -> void
 DotCelery.Worker.Services.SignalQueueProcessor
 DotCelery.Worker.Services.SignalQueueProcessor.SignalQueueProcessor(DotCelery.Core.Abstractions.ISignalStore! signalQueue, System.IServiceProvider! serviceProvider, Microsoft.Extensions.Options.IOptions<DotCelery.Worker.Services.SignalQueueProcessorOptions!>! options, Microsoft.Extensions.Logging.ILogger<DotCelery.Worker.Services.SignalQueueProcessor!>! logger) -> void
@@ -257,6 +279,7 @@ DotCelery.Worker.Services.WorkerActivity.IncrementProcessedTasks() -> void
 DotCelery.Worker.Services.WorkerActivity.ProcessedTasks.get -> long
 DotCelery.Worker.Services.WorkerActivity.WorkerActivity() -> void
 DotCelery.Worker.Services.WorkerHeartbeatService
+DotCelery.Worker.Services.WorkerHeartbeatService.WorkerHeartbeatService(DotCelery.Core.MultiTenancy.ITenantRouter? tenantRouter, Microsoft.Extensions.Options.IOptions<DotCelery.Worker.WorkerOptions!>! options, Microsoft.Extensions.Logging.ILogger<DotCelery.Worker.Services.WorkerHeartbeatService!>! logger, DotCelery.Worker.Services.WorkerActivity! activity, DotCelery.Core.Dashboard.IWorkerRegistry? registry = null, System.TimeProvider? timeProvider = null) -> void
 DotCelery.Worker.Services.WorkerHeartbeatService.WorkerHeartbeatService(Microsoft.Extensions.Options.IOptions<DotCelery.Worker.WorkerOptions!>! options, Microsoft.Extensions.Logging.ILogger<DotCelery.Worker.Services.WorkerHeartbeatService!>! logger, DotCelery.Worker.Services.WorkerActivity! activity, DotCelery.Core.Dashboard.IWorkerRegistry? registry = null, System.TimeProvider? timeProvider = null) -> void
 DotCelery.Worker.WorkerOptions
 DotCelery.Worker.WorkerOptions.CheckRevocationBeforeExecution.get -> bool
@@ -273,10 +296,14 @@ DotCelery.Worker.WorkerOptions.EnableRateLimiting.get -> bool
 DotCelery.Worker.WorkerOptions.EnableRateLimiting.set -> void
 DotCelery.Worker.WorkerOptions.EnableRevocation.get -> bool
 DotCelery.Worker.WorkerOptions.EnableRevocation.set -> void
+DotCelery.Worker.WorkerOptions.ExceptionMessageRedactor.get -> System.Func<System.Exception!, string?>?
+DotCelery.Worker.WorkerOptions.ExceptionMessageRedactor.set -> void
 DotCelery.Worker.WorkerOptions.InfrastructureFailureRequeueDelay.get -> System.TimeSpan
 DotCelery.Worker.WorkerOptions.InfrastructureFailureRequeueDelay.set -> void
 DotCelery.Worker.WorkerOptions.MaxEtaWait.get -> System.TimeSpan
 DotCelery.Worker.WorkerOptions.MaxEtaWait.set -> void
+DotCelery.Worker.WorkerOptions.MaxExceptionMessageLength.get -> int
+DotCelery.Worker.WorkerOptions.MaxExceptionMessageLength.set -> void
 DotCelery.Worker.WorkerOptions.NackOnForcedShutdown.get -> bool
 DotCelery.Worker.WorkerOptions.NackOnForcedShutdown.set -> void
 DotCelery.Worker.WorkerOptions.PrefetchCount.get -> int
@@ -287,6 +314,8 @@ DotCelery.Worker.WorkerOptions.RateLimitRequeueDelay.get -> System.TimeSpan?
 DotCelery.Worker.WorkerOptions.RateLimitRequeueDelay.set -> void
 DotCelery.Worker.WorkerOptions.RequeueRateLimitedToDelayQueue.get -> bool
 DotCelery.Worker.WorkerOptions.RequeueRateLimitedToDelayQueue.set -> void
+DotCelery.Worker.WorkerOptions.ResultExceptionDetail.get -> DotCelery.Worker.ResultExceptionDetail
+DotCelery.Worker.WorkerOptions.ResultExceptionDetail.set -> void
 DotCelery.Worker.WorkerOptions.ShutdownProgressInterval.get -> System.TimeSpan
 DotCelery.Worker.WorkerOptions.ShutdownProgressInterval.set -> void
 DotCelery.Worker.WorkerOptions.ShutdownTimeout.get -> System.TimeSpan
@@ -326,6 +355,7 @@ static DotCelery.Worker.Extensions.WorkerServiceCollectionExtensions.UsePartitio
 static DotCelery.Worker.Extensions.WorkerServiceCollectionExtensions.UsePreventOverlapping(this DotCelery.Core.Extensions.DotCeleryBuilder! builder) -> DotCelery.Core.Extensions.DotCeleryBuilder!
 static DotCelery.Worker.Extensions.WorkerServiceCollectionExtensions.UseQueuedSignalDispatch(this DotCelery.Core.Extensions.DotCeleryBuilder! builder, System.Action<DotCelery.Worker.Services.SignalQueueProcessorOptions!>? configure = null) -> DotCelery.Core.Extensions.DotCeleryBuilder!
 static DotCelery.Worker.Extensions.WorkerServiceCollectionExtensions.UseQueueMetrics(this DotCelery.Core.Extensions.DotCeleryBuilder! builder) -> DotCelery.Core.Extensions.DotCeleryBuilder!
+static DotCelery.Worker.Extensions.WorkerServiceCollectionExtensions.UseResilience(this DotCelery.Core.Extensions.DotCeleryBuilder! builder, System.Action<DotCelery.Worker.Resilience.ResilienceOptions!>? configure = null) -> DotCelery.Core.Extensions.DotCeleryBuilder!
 static DotCelery.Worker.Extensions.WorkerServiceCollectionExtensions.UseTenantContext(this DotCelery.Core.Extensions.DotCeleryBuilder! builder, System.Action<DotCelery.Core.MultiTenancy.MultiTenancyOptions!>? configure = null) -> DotCelery.Core.Extensions.DotCeleryBuilder!
 static DotCelery.Worker.Filters.ResolvedFilter.operator !=(DotCelery.Worker.Filters.ResolvedFilter? left, DotCelery.Worker.Filters.ResolvedFilter? right) -> bool
 static DotCelery.Worker.Filters.ResolvedFilter.operator ==(DotCelery.Worker.Filters.ResolvedFilter? left, DotCelery.Worker.Filters.ResolvedFilter? right) -> bool

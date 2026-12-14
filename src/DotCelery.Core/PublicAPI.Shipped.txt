@@ -11,6 +11,7 @@ DotCelery.Core.Extensions.DotCeleryBuilder.UseBackend<TBackend>() -> DotCelery.C
 DotCelery.Core.Extensions.DotCeleryBuilder.UseBackend<TBackend>(System.Func<System.IServiceProvider!, TBackend!>! factory) -> DotCelery.Core.Extensions.DotCeleryBuilder!
 DotCelery.Core.Extensions.DotCeleryBuilder.UseBroker<TBroker>() -> DotCelery.Core.Extensions.DotCeleryBuilder!
 DotCelery.Core.Extensions.DotCeleryBuilder.UseBroker<TBroker>(System.Func<System.IServiceProvider!, TBroker!>! factory) -> DotCelery.Core.Extensions.DotCeleryBuilder!
+DotCelery.Core.Extensions.DotCeleryBuilder.UseMessageSecurity(System.Action<DotCelery.Core.Security.MessageSecurityOptions!>? configure = null) -> DotCelery.Core.Extensions.DotCeleryBuilder!
 DotCelery.Core.Extensions.DotCeleryBuilder.UseSerializer<TSerializer>() -> DotCelery.Core.Extensions.DotCeleryBuilder!
 DotCelery.Core.Extensions.ServiceCollectionExtensions
 DotCelery.Core.HealthChecks.DotCeleryBackendHealthCheck
@@ -23,8 +24,11 @@ DotCelery.Core.HealthChecks.HealthChecksBuilderExtensions
 DotCelery.Core.Instrumentation.DotCeleryDiagnostics
 DotCelery.Core.Instrumentation.DotCeleryMetrics
 DotCelery.Core.Instrumentation.TraceContextPropagation
+DotCelery.Core.MultiTenancy.TenantHostedService<T>
+DotCelery.Core.MultiTenancy.TenantHostedService<T>.TenantHostedService(System.IServiceProvider! services, Microsoft.Extensions.Options.IOptions<DotCelery.Core.MultiTenancy.MultiTenancyOptions!>! tenancy, Microsoft.Extensions.Options.IOptions<DotCelery.Core.Security.MessageSecurityOptions!>! security) -> void
 DotCelery.Core.MultiTenancy.TenantRouter
 DotCelery.Core.MultiTenancy.TenantRouter.AddTenantQueue(string! tenantId, string! queue) -> void
+DotCelery.Core.MultiTenancy.TenantRouter.EnforcesIsolation.get -> bool
 DotCelery.Core.MultiTenancy.TenantRouter.GetQueue(string! tenantId, string! baseQueue = "celery") -> string!
 DotCelery.Core.MultiTenancy.TenantRouter.GetTenantQueues() -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 DotCelery.Core.MultiTenancy.TenantRouter.SetQueuePrefix(string! prefix) -> void
@@ -70,6 +74,7 @@ DotCelery.Core.Signals.NullTaskSignalDispatcher.DispatchAsync<TSignal>(TSignal s
 DotCelery.Core.Signals.QueuedTaskSignalDispatcher
 DotCelery.Core.Signals.QueuedTaskSignalDispatcher.DispatchAsync<TSignal>(TSignal signal, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Core.Signals.QueuedTaskSignalDispatcher.QueuedTaskSignalDispatcher(DotCelery.Core.Abstractions.ISignalStore! signalQueue, Microsoft.Extensions.Logging.ILogger<DotCelery.Core.Signals.QueuedTaskSignalDispatcher!>! logger) -> void
+DotCelery.Core.Signals.QueuedTaskSignalDispatcher.QueuedTaskSignalDispatcher(DotCelery.Core.Abstractions.ISignalStore! signalQueue, Microsoft.Extensions.Logging.ILogger<DotCelery.Core.Signals.QueuedTaskSignalDispatcher!>! logger, DotCelery.Core.Signals.SignalTypeRegistry! types) -> void
 DotCelery.Core.Signals.TaskSignalDispatcher
 DotCelery.Core.Signals.TaskSignalDispatcher.DispatchAsync<TSignal>(TSignal signal, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Core.Signals.TaskSignalDispatcher.TaskSignalDispatcher(System.IServiceProvider! serviceProvider, Microsoft.Extensions.Logging.ILogger<DotCelery.Core.Signals.TaskSignalDispatcher!>! logger) -> void
@@ -93,11 +98,13 @@ DotCelery.Core.Storage.StoredDocument<T>.Version.get -> long
 DotCelery.Core.Storage.StoredDocument<T>.Version.init -> void
 DotCelery.Core.Storage.Stores.BatchStore
 DotCelery.Core.Storage.Stores.BatchStore.BatchStore(DotCelery.Core.Storage.IStorageProvider! storage, Microsoft.Extensions.Options.IOptions<DotCelery.Core.Storage.Stores.StorageStoreOptions!>? options = null, System.TimeProvider? timeProvider = null) -> void
+DotCelery.Core.Storage.Stores.BatchStore.CompleteCallbackAsync(DotCelery.Core.Batches.Batch! claim, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Core.Storage.Stores.BatchStore.CreateAsync(DotCelery.Core.Batches.Batch! batch, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Core.Storage.Stores.BatchStore.DeleteAsync(string! batchId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
 DotCelery.Core.Storage.Stores.BatchStore.DisposeAsync() -> System.Threading.Tasks.ValueTask
 DotCelery.Core.Storage.Stores.BatchStore.GetAsync(string! batchId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Batches.Batch?>
 DotCelery.Core.Storage.Stores.BatchStore.GetBatchIdForTaskAsync(string! taskId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<string?>
+DotCelery.Core.Storage.Stores.BatchStore.GetPendingCallbacksAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<DotCelery.Core.Batches.Batch!>!
 DotCelery.Core.Storage.Stores.BatchStore.MarkTaskCompletedAsync(string! batchId, string! taskId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Batches.Batch?>
 DotCelery.Core.Storage.Stores.BatchStore.MarkTaskFailedAsync(string! batchId, string! taskId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Batches.Batch?>
 DotCelery.Core.Storage.Stores.BatchStore.ReleaseCallbackClaimAsync(string! batchId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
@@ -135,10 +142,12 @@ DotCelery.Core.Storage.Stores.InboxStore
 DotCelery.Core.Storage.Stores.InboxStore.CleanupAsync(System.TimeSpan olderThan, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<long>
 DotCelery.Core.Storage.Stores.InboxStore.DisposeAsync() -> System.Threading.Tasks.ValueTask
 DotCelery.Core.Storage.Stores.InboxStore.GetCountAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<long>
+DotCelery.Core.Storage.Stores.InboxStore.GetOutcomeAsync(string! taskId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Models.TaskResult?>
 DotCelery.Core.Storage.Stores.InboxStore.InboxStore(DotCelery.Core.Storage.IStorageProvider! storage, Microsoft.Extensions.Options.IOptions<DotCelery.Core.Storage.Stores.StorageStoreOptions!>? options = null, System.TimeProvider? timeProvider = null, Microsoft.Extensions.Options.IOptions<DotCelery.Core.Security.MessageSecurityOptions!>? securityOptions = null) -> void
 DotCelery.Core.Storage.Stores.InboxStore.IsProcessedAsync(string! messageId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
 DotCelery.Core.Storage.Stores.InboxStore.MarkProcessedAsync(string! messageId, object? transaction = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Core.Storage.Stores.InboxStore.Storage.get -> DotCelery.Core.Storage.IStorageProvider!
+DotCelery.Core.Storage.Stores.InboxStore.StoreOutcomeAsync(DotCelery.Core.Models.TaskResult! result, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Core.Storage.Stores.OutboxStore
 DotCelery.Core.Storage.Stores.OutboxStore.CleanupAsync(System.TimeSpan olderThan, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<long>
 DotCelery.Core.Storage.Stores.OutboxStore.DisposeAsync() -> System.Threading.Tasks.ValueTask
@@ -190,14 +199,18 @@ DotCelery.Core.Storage.Stores.RevocationStore.RevokeAsync(string! taskId, DotCel
 DotCelery.Core.Storage.Stores.RevocationStore.SubscribeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<DotCelery.Core.Abstractions.RevocationEvent!>!
 DotCelery.Core.Storage.Stores.SagaStore
 DotCelery.Core.Storage.Stores.SagaStore.AdvanceStepAsync(string! sagaId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Sagas.Saga?>
+DotCelery.Core.Storage.Stores.SagaStore.CompleteStepDispatchAsync(string! sagaId, string! stepId, string! taskId, bool compensation = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Core.Storage.Stores.SagaStore.CreateAsync(DotCelery.Core.Sagas.Saga! saga, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 DotCelery.Core.Storage.Stores.SagaStore.DeleteAsync(string! sagaId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
 DotCelery.Core.Storage.Stores.SagaStore.DisposeAsync() -> System.Threading.Tasks.ValueTask
 DotCelery.Core.Storage.Stores.SagaStore.GetAsync(string! sagaId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Sagas.Saga?>
 DotCelery.Core.Storage.Stores.SagaStore.GetByStateAsync(DotCelery.Core.Sagas.SagaState state, int limit = 100, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<DotCelery.Core.Sagas.Saga!>!
+DotCelery.Core.Storage.Stores.SagaStore.GetRecoveryBatchAsync(DotCelery.Core.Sagas.SagaState state, int offset, int limit, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<DotCelery.Core.Sagas.Saga!>!
 DotCelery.Core.Storage.Stores.SagaStore.GetSagaIdForTaskAsync(string! taskId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<string?>
 DotCelery.Core.Storage.Stores.SagaStore.MarkStepCompensatedAsync(string! sagaId, string! stepId, bool success, string? compensateTaskId = null, string? errorMessage = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Sagas.Saga?>
 DotCelery.Core.Storage.Stores.SagaStore.SagaStore(DotCelery.Core.Storage.IStorageProvider! storage, Microsoft.Extensions.Options.IOptions<DotCelery.Core.Storage.Stores.StorageStoreOptions!>? options = null, System.TimeProvider? timeProvider = null) -> void
+DotCelery.Core.Storage.Stores.SagaStore.TryAdvanceStepAsync(string! sagaId, string! completedStepId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Sagas.Saga?>
+DotCelery.Core.Storage.Stores.SagaStore.TryClaimStepDispatchAsync(string! sagaId, string! stepId, string! taskId, bool compensation = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Sagas.Saga?>
 DotCelery.Core.Storage.Stores.SagaStore.UpdateStateAsync(string! sagaId, DotCelery.Core.Sagas.SagaState state, string? failureReason = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Sagas.Saga?>
 DotCelery.Core.Storage.Stores.SagaStore.UpdateStepStateAsync(string! sagaId, string! stepId, DotCelery.Core.Sagas.SagaStepState state, string? taskId = null, string? compensateTaskId = null, object? result = null, string? errorMessage = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<DotCelery.Core.Sagas.Saga?>
 DotCelery.Core.Storage.Stores.SignalStore
@@ -240,11 +253,16 @@ const DotCelery.Core.Instrumentation.DotCeleryDiagnostics.SourceName = "DotCeler
 const DotCelery.Core.Instrumentation.DotCeleryDiagnostics.SourceVersion = "1.0.0" -> string!
 const DotCelery.Core.Instrumentation.TraceContextPropagation.TraceParentHeader = "traceparent" -> string!
 const DotCelery.Core.Instrumentation.TraceContextPropagation.TraceStateHeader = "tracestate" -> string!
+DotCelery.Core.Storage.TenantStorageScope
+override DotCelery.Core.MultiTenancy.TenantHostedService<T>.Dispose() -> void
+override DotCelery.Core.MultiTenancy.TenantHostedService<T>.StartAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+override DotCelery.Core.MultiTenancy.TenantHostedService<T>.StopAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 override DotCelery.Core.Storage.StoredDocument<T>.Equals(object? obj) -> bool
 override DotCelery.Core.Storage.StoredDocument<T>.GetHashCode() -> int
 override DotCelery.Core.Storage.StoredDocument<T>.ToString() -> string!
 static DotCelery.Core.Extensions.ServiceCollectionExtensions.AddDotCelery(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<DotCelery.Core.Extensions.DotCeleryBuilder!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static DotCelery.Core.Extensions.ServiceCollectionExtensions.AddStoragePurge(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static DotCelery.Core.Extensions.ServiceCollectionExtensions.AddTenantRouting(this DotCelery.Core.Extensions.DotCeleryBuilder! builder, System.Action<DotCelery.Core.MultiTenancy.MultiTenancyOptions!>? configure = null) -> DotCelery.Core.Extensions.DotCeleryBuilder!
 static DotCelery.Core.HealthChecks.HealthChecksBuilderExtensions.AddDotCelery(this Microsoft.Extensions.DependencyInjection.IHealthChecksBuilder! builder, Microsoft.Extensions.Diagnostics.HealthChecks.HealthStatus? failureStatus = null, System.Collections.Generic.IEnumerable<string!>? tags = null) -> Microsoft.Extensions.DependencyInjection.IHealthChecksBuilder!
 static DotCelery.Core.Instrumentation.DotCeleryDiagnostics.ActivitySource.get -> System.Diagnostics.ActivitySource!
 static DotCelery.Core.Instrumentation.DotCeleryMetrics.DecrementTasksInProgress(string! taskName) -> void
@@ -270,4 +288,5 @@ static DotCelery.Core.Storage.DocumentStoreJsonExtensions.UpsertAsync<T>(this Do
 static DotCelery.Core.Storage.StoredDocument<T>.operator !=(DotCelery.Core.Storage.StoredDocument<T>? left, DotCelery.Core.Storage.StoredDocument<T>? right) -> bool
 static DotCelery.Core.Storage.StoredDocument<T>.operator ==(DotCelery.Core.Storage.StoredDocument<T>? left, DotCelery.Core.Storage.StoredDocument<T>? right) -> bool
 static DotCelery.Core.Storage.Stores.OutcomeRecorder.Create(DotCelery.Core.Abstractions.IResultBackend! results, DotCelery.Core.Abstractions.IInboxStore? inbox) -> DotCelery.Core.Storage.Stores.OutcomeRecorder?
+static DotCelery.Core.Storage.TenantStorageScope.For(DotCelery.Core.Storage.IStorageProvider! storage, Microsoft.Extensions.Options.IOptions<DotCelery.Core.Storage.Stores.StorageStoreOptions!>? options) -> DotCelery.Core.Storage.IStorageProvider!
 static readonly DotCelery.Core.Signals.NullTaskSignalDispatcher.Instance -> DotCelery.Core.Signals.NullTaskSignalDispatcher!
