@@ -7,8 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-14
+
+### Added
+- Workers save publication checkpoints with task results. When the same delivery returns, the worker can resume unfinished signals, retries, chain steps, and callbacks without running the task body again. Recovery requires retaining the result and adds a lookup before execution.
+
 ### Changed
+- Queued failure and retry signals carry a versioned error message limited to 1,024 characters. Workers apply result redaction before enqueueing. Consumers receive a `TaskExecutionException` and can still read older messages.
+- A failed retry signal enqueue now defers retry scheduling until the signal can be queued.
+- Updated NuGet dependencies, including Microsoft.Extensions 11, Npgsql 11, and Microsoft.Data.SqlClient 8. Runtime packages still target .NET 10 and .NET 11.
 - Building the dashboard from source now requires Node.js 26 or later. The NuGet package still includes the built dashboard and runs without Node.js.
+
+### Fixed
+- Canvas honors `StoreResult = false` for successful output in the result backend, inbox, success signal, and post-run signal. Task state remains available. Canvas rejects this setting on intermediate chain steps and signatures with success links because those continuations need the output.
+- A chain that fails, is rejected, or is revoked before its last step now counts as one failed chord member, allowing the callback to run after the remaining members finish.
+- Workers recheck expiry after prefetch and before invocation. Validated unknown tasks and tracked expired tasks reach `Rejected` so clients can stop waiting.
+- With `UseDelayQueue` disabled, delayed retries go through the broker with an ETA even when a delay store is registered. An independent broker timeout during callback publication no longer stops a worker slot.
+- Parallel .NET builds share one dashboard build, avoiding concurrent Vite writes.
+
+### Upgrade notes
+- Upgrade queued signal consumers before producers, and upgrade all workers before relying on output suppression. Older workers ignore the new message field.
+- Keep tasks and callbacks idempotent. A crash before a checkpoint can repeat a publication. See [delivery and retries](docs/explanation/delivery-and-retries.md#recover-publication-after-a-crash).
 
 ## [1.3.0] - 2026-11-18
 
@@ -328,7 +347,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Requires .NET 10.0 and C# 14
 - First public release
 
-[Unreleased]: https://github.com/kidoz/dotcelery/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/kidoz/dotcelery/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/kidoz/dotcelery/releases/tag/v1.4.0
 [1.3.0]: https://github.com/kidoz/dotcelery/releases/tag/v1.3.0
 [1.2.1]: https://github.com/kidoz/dotcelery/releases/tag/v1.2.1
 [1.2.0]: https://github.com/kidoz/dotcelery/releases/tag/v1.2.0
